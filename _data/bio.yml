@@ -1,12 +1,14 @@
 name: Abdulloh Shavkatjonov
-tagline: AI & Robotics student at New Uzbekistan University, game developer, and
+tagline: >-
+  AI & Robotics student at New Uzbekistan University, game developer, and
   founder of localSpace.
-intro: "I study AI & Robotics, but most of what I know comes from building
-  things. Curiosity about how games work turned into a habit of shipping:
-  shooters, physics puzzles, a space simulator, browser games, and now
-  localSpace, a local agent workspace written in Rust. Here I write about what
-  I'm learning and keep a daily photo log."
-photo: assets/IMG_20261106_175548_052-1.png
+intro: >-
+  I study AI & Robotics, but most of what I know comes from building things.
+  Curiosity about how games work turned into a habit of shipping: shooters,
+  physics puzzles, a space simulator, browser games, and now localSpace, a local
+  agent workspace written in Rust. Here I write about what I'm learning and keep
+  a daily photo log.
+photo: assets/logo-ice-for-light-bg.png
 facts:
   - label: Studying
     value: BSc AI & Robotics, New Uzbekistan University, class of 2029
