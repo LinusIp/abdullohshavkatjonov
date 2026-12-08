@@ -5,3 +5,6 @@ _site/
 .bundle/
 /vendor/
 Gemfile.lock
+.dev.vars
+.wrangler/
+node_modules/

@@ -36,11 +36,12 @@
   }
 
   /* ---------- Lightbox ----------
-     Items are { href, alt, caption, date, location, video, poster }. Gallery grids and the
+     Items are { href, alt, caption, date, location, video, poster, id }.
+     With an id, the bar also shows likes and comments (assets/js/reactions.js). Gallery grids and the
      year line both open it through lightbox.open(items, index, opener). */
   var lightbox = (function () {
     if (typeof HTMLDialogElement !== 'function') return null;
-    var dialog, img, vid, caption, meta, prevBtn, nextBtn;
+    var dialog, img, vid, caption, meta, prevBtn, nextBtn, social, sheet;
     var items = [], index = 0, opener = null;
 
     function build() {
@@ -55,14 +56,18 @@
           '<div class="lightbox__text" aria-live="polite">' +
             '<p class="lightbox__caption"></p><p class="lightbox__meta"></p>' +
           '</div>' +
+          '<div class="lightbox__social"></div>' +
           '<div class="lightbox__controls">' +
             '<button type="button" class="lightbox__btn" data-action="prev" aria-label="Previous photo">' + svg('prev') + '</button>' +
             '<button type="button" class="lightbox__btn" data-action="next" aria-label="Next photo">' + svg('next') + '</button>' +
           '</div>' +
-        '</div>';
+        '</div>' +
+        '<div class="lightbox__sheet" hidden></div>';
       document.body.appendChild(dialog);
       img = dialog.querySelector('img.lightbox__img');
       vid = dialog.querySelector('video.lightbox__video');
+      social = dialog.querySelector('.lightbox__social');
+      sheet = dialog.querySelector('.lightbox__sheet');
       caption = dialog.querySelector('.lightbox__caption');
       meta = dialog.querySelector('.lightbox__meta');
       prevBtn = dialog.querySelector('[data-action="prev"]');
@@ -77,9 +82,12 @@
           return;
         }
         // Clicking the dark area around the photo closes the viewer.
+        if (!sheet.hidden && !e.target.closest('.lightbox__sheet, .lightbox__social')) { sheet.hidden = true; return; }
         if (e.target === dialog || e.target.classList.contains('lightbox__stage')) dialog.close();
       });
       dialog.addEventListener('keydown', function (e) {
+        // Typing a comment must not flip to the next photo.
+        if (e.target.closest('input, textarea, select, [contenteditable], .lightbox__sheet')) return;
         if (e.key === 'ArrowRight') { e.preventDefault(); show(index + 1); }
         else if (e.key === 'ArrowLeft') { e.preventDefault(); show(index - 1); }
         // Escape is handled natively by <dialog>.
@@ -115,6 +123,8 @@
         img.src = it.href;
       }
       img.alt = it.alt || '';
+      if (window.siteReactions && it.id) window.siteReactions.mountCompact(social, sheet, it.id);
+      else { social.replaceChildren(); sheet.hidden = true; }
       caption.textContent = it.caption || '';
       caption.hidden = !it.caption;
       var bits = [it.date, it.location].filter(Boolean);
@@ -153,7 +163,7 @@
           var thumb = a.querySelector('img');
           var isVideo = a.hasAttribute('data-video');
           return { href: a.getAttribute('href'), alt: thumb ? thumb.alt : (isVideo ? 'Video' : ''), caption: a.dataset.caption,
-                   date: a.dataset.date, location: a.dataset.location, video: isVideo, poster: a.dataset.poster || '' };
+                   date: a.dataset.date, location: a.dataset.location, video: isVideo, poster: a.dataset.poster || '', id: a.dataset.id || '' };
         });
         lightbox.open(list, anchors.indexOf(link), link);
       });
@@ -538,7 +548,7 @@
       var dateText = pad(d.getDate()) + ' ' + SHORT[d.getMonth()] + ' ' + d.getFullYear();
       lightbox.open(info.photos.map(function (p) {
         return { href: p.u, alt: p.n || (p.v ? 'Video' : 'Photo') + ' from ' + dateText, caption: p.n, date: dateText,
-                 location: p.l, video: !!p.v, poster: p.p || '' };
+                 location: p.l, video: !!p.v, poster: p.p || '', id: p.i || '' };
       }), 0, from);
     }
 

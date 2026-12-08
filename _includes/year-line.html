@@ -59,13 +59,13 @@
     {%- assign _yl_sep = "," -%}
   {%- endfor -%}
   {%- for g in site.gallery -%}
-    {%- assign _yl_src = "" -%}{%- assign _yl_vid = "" -%}
+    {%- assign _yl_src = "" -%}{%- assign _yl_vid = "" -%}{%- assign _yl_id = g.id | split: "/" | last | prepend: "photo:" -%}
     {%- if g.image and g.image != "" -%}{%- if g.image contains "://" -%}{%- assign _yl_src = g.image -%}{%- else -%}{%- assign _yl_src = g.image | relative_url -%}{%- endif -%}{%- endif -%}
     {%- if g.video and g.video != "" -%}{%- if g.video contains "://" -%}{%- assign _yl_vid = g.video -%}{%- else -%}{%- assign _yl_vid = g.video | relative_url -%}{%- endif -%}{%- endif -%}
     {%- if _yl_vid != "" -%}
-    {{ _yl_sep }}{"d":{{ g.date | date: "%Y-%m-%d" | jsonify }},"t":"g","n":{{ g.caption | default: "" | jsonify }},"u":{{ _yl_vid | jsonify }},"v":1,"p":{{ _yl_src | jsonify }},"l":{{ g.location | default: "" | jsonify }}}
+    {{ _yl_sep }}{"d":{{ g.date | date: "%Y-%m-%d" | jsonify }},"t":"g","i":{{ _yl_id | jsonify }},"n":{{ g.caption | default: "" | jsonify }},"u":{{ _yl_vid | jsonify }},"v":1,"p":{{ _yl_src | jsonify }},"l":{{ g.location | default: "" | jsonify }}}
     {%- else -%}
-    {{ _yl_sep }}{"d":{{ g.date | date: "%Y-%m-%d" | jsonify }},"t":"g","n":{{ g.caption | default: "" | jsonify }},"u":{{ _yl_src | jsonify }},"l":{{ g.location | default: "" | jsonify }}}
+    {{ _yl_sep }}{"d":{{ g.date | date: "%Y-%m-%d" | jsonify }},"t":"g","i":{{ _yl_id | jsonify }},"n":{{ g.caption | default: "" | jsonify }},"u":{{ _yl_src | jsonify }},"l":{{ g.location | default: "" | jsonify }}}
     {%- endif -%}
     {%- assign _yl_sep = "," -%}
   {%- endfor -%}

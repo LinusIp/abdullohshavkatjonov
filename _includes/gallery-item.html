@@ -5,12 +5,13 @@ An entry has an image, a video, or both (the image is then the video's poster).{
 {%- if ph.image and ph.image != "" -%}{%- if ph.image contains "://" -%}{%- assign _src = ph.image -%}{%- else -%}{%- assign _src = ph.image | relative_url -%}{%- endif -%}{%- endif -%}
 {%- if ph.video and ph.video != "" -%}{%- if ph.video contains "://" -%}{%- assign _vsrc = ph.video -%}{%- else -%}{%- assign _vsrc = ph.video | relative_url -%}{%- endif -%}{%- endif -%}
 {%- assign _date = ph.date | date: "%d %b %Y" -%}
+{%- assign _gid = ph.id | split: "/" | last -%}
 {%- if _vsrc != "" -%}{%- assign _kind = "Video" -%}{%- else -%}{%- assign _kind = "Photo" -%}{%- endif -%}
 {%- if ph.caption and ph.caption != "" -%}{%- assign _alt = ph.caption -%}{%- else -%}{%- assign _alt = _kind | append: " from " | append: _date -%}{%- endif -%}
 {%- if _src != "" or _vsrc != "" -%}
 <li class="photo{% if _vsrc != '' %} photo--video{% endif %}">
   {%- if _vsrc != "" %}
-  <a class="photo__link" href="{{ _vsrc }}" data-lightbox data-video data-poster="{{ _src }}" data-caption="{{ ph.caption | escape }}" data-date="{{ _date }}" data-location="{{ ph.location | escape }}" aria-label="Play video: {{ _alt | escape }}">
+  <a class="photo__link" href="{{ _vsrc }}" data-lightbox data-id="photo:{{ _gid }}" data-video data-poster="{{ _src }}" data-caption="{{ ph.caption | escape }}" data-date="{{ _date }}" data-location="{{ ph.location | escape }}" aria-label="Play video: {{ _alt | escape }}">
     {%- if _src != "" %}
     <img src="{{ _src }}" alt="{{ _alt | escape }}" width="600" height="600" loading="lazy" decoding="async">
     {%- else %}
@@ -19,7 +20,7 @@ An entry has an image, a video, or both (the image is then the video's poster).{
     <span class="photo__play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg></span>
   </a>
   {%- else %}
-  <a class="photo__link" href="{{ _src }}" data-lightbox data-caption="{{ ph.caption | escape }}" data-date="{{ _date }}" data-location="{{ ph.location | escape }}">
+  <a class="photo__link" href="{{ _src }}" data-lightbox data-id="photo:{{ _gid }}" data-caption="{{ ph.caption | escape }}" data-date="{{ _date }}" data-location="{{ ph.location | escape }}">
     <img src="{{ _src }}" alt="{{ _alt | escape }}" width="600" height="600" loading="lazy" decoding="async">
   </a>
   {%- endif %}

@@ -36,3 +36,11 @@ exclude:
   - docs
   - _config.cloudflare.yml
   - .ruby-version
+  - functions
+  - cloudflare
+  - wrangler.toml
+  - .dev.vars
+
+# Cloudflare Pages: run the API (functions/) only for these paths.
+include:
+  - _routes.json
