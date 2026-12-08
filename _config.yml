@@ -34,3 +34,5 @@ exclude:
   - vendor
   - .jekyll-cache
   - docs
+  - _config.cloudflare.yml
+  - .ruby-version

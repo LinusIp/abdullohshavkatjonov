@@ -10,6 +10,11 @@ media:
     input: assets/gallery
     output: assets/gallery
     categories: [image]
+  - name: videos
+    label: Daily videos
+    input: assets/videos
+    output: assets/videos
+    categories: [video]
 
 content:
   - name: posts
@@ -60,14 +65,14 @@ content:
         type: rich-text
 
   - name: gallery
-    label: Daily Photos
+    label: Daily Photos & Videos
     path: _gallery
     type: collection
     filename:
       template: "{year}-{month}-{day}-{hour}{minute}{second}.md"
       field: false
     view:
-      fields: [image, date, caption]
+      fields: [image, video, date, caption]
       primary: caption
       sort: [date]
       default:
@@ -76,10 +81,17 @@ content:
     fields:
       - name: image
         label: Photo
+        description: For a video post this is optional and becomes the still shown before it plays.
         type: image
-        required: true
         options:
           media: gallery
+      - name: video
+        label: Video (optional)
+        description: An MP4 or WebM clip. Keep each file under 25 MB (Cloudflare's per-file limit); trim or compress longer clips first.
+        type: file
+        options:
+          media: videos
+          extensions: [mp4, webm, mov]
       - name: date
         label: Date
         type: date

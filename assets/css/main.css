@@ -658,13 +658,32 @@ html:not(.js) .topics--filter { display: none; }
   background: var(--surface);
   border-radius: 2px;
 }
-.photo__link img {
+.photo__link img,
+.photo__link video {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform .5s var(--ease), opacity .25s var(--ease);
 }
-.photo__link:hover img { transform: scale(1.03); }
+.photo__link:hover img,
+.photo__link:hover video { transform: scale(1.03); }
+.photo--video .photo__link { position: relative; }
+.photo__play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  margin: -1.5rem 0 0 -1.5rem;
+  color: var(--tone-50);
+  background: color-mix(in srgb, var(--overlay) 60%, transparent);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.photo__play svg { width: 1.4rem; height: 1.4rem; margin-left: .15rem; }
+.lightbox__img[hidden] { display: none; }
+.lightbox__video { background: #000; }
 .photo__link:focus-visible { outline-offset: 2px; }
 
 .photo__meta {

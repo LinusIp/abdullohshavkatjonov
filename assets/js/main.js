@@ -36,20 +36,21 @@
   }
 
   /* ---------- Lightbox ----------
-     Items are { href, alt, caption, date, location }. Gallery grids and the
+     Items are { href, alt, caption, date, location, video, poster }. Gallery grids and the
      year line both open it through lightbox.open(items, index, opener). */
   var lightbox = (function () {
     if (typeof HTMLDialogElement !== 'function') return null;
-    var dialog, img, caption, meta, prevBtn, nextBtn;
+    var dialog, img, vid, caption, meta, prevBtn, nextBtn;
     var items = [], index = 0, opener = null;
 
     function build() {
       dialog = document.createElement('dialog');
       dialog.className = 'lightbox';
-      dialog.setAttribute('aria-label', 'Photo viewer');
+      dialog.setAttribute('aria-label', 'Photo and video viewer');
       dialog.innerHTML =
         '<button type="button" class="lightbox__btn lightbox__close" data-action="close" aria-label="Close">' + svg('close') + '</button>' +
-        '<div class="lightbox__stage"><img class="lightbox__img" alt=""></div>' +
+        '<div class="lightbox__stage"><img class="lightbox__img" alt="">' +
+          '<video class="lightbox__img lightbox__video" controls playsinline preload="metadata" hidden></video></div>' +
         '<div class="lightbox__bar">' +
           '<div class="lightbox__text" aria-live="polite">' +
             '<p class="lightbox__caption"></p><p class="lightbox__meta"></p>' +
@@ -60,7 +61,8 @@
           '</div>' +
         '</div>';
       document.body.appendChild(dialog);
-      img = dialog.querySelector('.lightbox__img');
+      img = dialog.querySelector('img.lightbox__img');
+      vid = dialog.querySelector('video.lightbox__video');
       caption = dialog.querySelector('.lightbox__caption');
       meta = dialog.querySelector('.lightbox__meta');
       prevBtn = dialog.querySelector('[data-action="prev"]');
@@ -84,14 +86,34 @@
       });
       dialog.addEventListener('close', function () {
         img.removeAttribute('src');
+        stopVideo();
         if (opener) opener.focus();
       });
+    }
+
+    function stopVideo() {
+      vid.pause();
+      vid.removeAttribute('src');
+      vid.removeAttribute('poster');
+      vid.load();
     }
 
     function show(i) {
       index = (i + items.length) % items.length;
       var it = items[index];
-      img.src = it.href;
+      stopVideo();
+      if (it.video) {
+        img.removeAttribute('src');
+        img.hidden = true;
+        vid.hidden = false;
+        if (it.poster) vid.poster = it.poster;
+        vid.setAttribute('aria-label', it.alt || 'Video');
+        vid.src = it.href;
+      } else {
+        vid.hidden = true;
+        img.hidden = false;
+        img.src = it.href;
+      }
       img.alt = it.alt || '';
       caption.textContent = it.caption || '';
       caption.hidden = !it.caption;
@@ -104,7 +126,7 @@
       // Warm the neighbours so arrowing feels instant.
       [index - 1, index + 1].forEach(function (n) {
         var b = items[(n + items.length) % items.length];
-        if (b) { var pre = new Image(); pre.src = b.href; }
+        if (b && !b.video) { var pre = new Image(); pre.src = b.href; }
       });
     }
 
@@ -129,8 +151,9 @@
         var anchors = Array.prototype.slice.call(group.querySelectorAll('a[data-lightbox]'));
         var list = anchors.map(function (a) {
           var thumb = a.querySelector('img');
-          return { href: a.getAttribute('href'), alt: thumb ? thumb.alt : '', caption: a.dataset.caption,
-                   date: a.dataset.date, location: a.dataset.location };
+          var isVideo = a.hasAttribute('data-video');
+          return { href: a.getAttribute('href'), alt: thumb ? thumb.alt : (isVideo ? 'Video' : ''), caption: a.dataset.caption,
+                   date: a.dataset.date, location: a.dataset.location, video: isVideo, poster: a.dataset.poster || '' };
         });
         lightbox.open(list, anchors.indexOf(link), link);
       });
@@ -455,7 +478,7 @@
         html += '<li>' + (interactive ? '<a href="' + esc(p.u) + '">' + esc(p.n) + '</a>' : esc(p.n)) + '</li>';
       });
       if (info.photos.length) {
-        var cap = info.photos.length > 1 ? info.photos.length + ' photos' : 'Photo' + (info.photos[0].n ? ': ' + info.photos[0].n : '');
+        var cap = info.photos.length > 1 ? info.photos.length + ' photos & videos' : (info.photos[0].v ? 'Video' : 'Photo') + (info.photos[0].n ? ': ' + info.photos[0].n : '');
         html += '<li>' + (interactive ? '<a href="#" data-yl-photos="' + dayIso + '">' + esc(cap) + '</a>' : esc(cap)) + '</li>';
       }
       return html + '</ul>';
@@ -514,7 +537,8 @@
       var d = new Date(dayIso + 'T12:00:00');
       var dateText = pad(d.getDate()) + ' ' + SHORT[d.getMonth()] + ' ' + d.getFullYear();
       lightbox.open(info.photos.map(function (p) {
-        return { href: p.u, alt: p.n || 'Photo from ' + dateText, caption: p.n, date: dateText, location: p.l };
+        return { href: p.u, alt: p.n || (p.v ? 'Video' : 'Photo') + ' from ' + dateText, caption: p.n, date: dateText,
+                 location: p.l, video: !!p.v, poster: p.p || '' };
       }), 0, from);
     }
 

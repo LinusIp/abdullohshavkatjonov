@@ -1,7 +1,6 @@
-# Local preview only. GitHub Pages builds with actions/jekyll-build-pages,
-# which brings its own github-pages gem and ignores this file.
+# Used by the Cloudflare Pages build and for local preview.
 #   bundle install
-#   bundle exec jekyll serve --baseurl /abdullohshavkatjonov
+#   bundle exec jekyll serve --config _config.yml,_config.cloudflare.yml
 source "https://rubygems.org"
 
 gem "github-pages", group: :jekyll_plugins

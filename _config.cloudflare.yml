@@ -1,0 +1,6 @@
+# Overrides for the Cloudflare Pages build. Cloudflare serves the site at the
+# root of its own address, so there is no /abdullohshavkatjonov prefix.
+# Build command: bundle exec jekyll build --config _config.yml,_config.cloudflare.yml
+# If you add a custom domain later, change url to it.
+url: "https://abdullohshavkatjonov.pages.dev"
+baseurl: ""
