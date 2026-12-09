@@ -41,7 +41,7 @@
      year line both open it through lightbox.open(items, index, opener). */
   var lightbox = (function () {
     if (typeof HTMLDialogElement !== 'function') return null;
-    var dialog, img, vid, caption, meta, prevBtn, nextBtn, social, sheet;
+    var dialog, img, vid, embed, caption, meta, prevBtn, nextBtn, social, sheet;
     var items = [], index = 0, opener = null;
 
     function build() {
@@ -51,7 +51,8 @@
       dialog.innerHTML =
         '<button type="button" class="lightbox__btn lightbox__close" data-action="close" aria-label="Close">' + svg('close') + '</button>' +
         '<div class="lightbox__stage"><img class="lightbox__img" alt="">' +
-          '<video class="lightbox__img lightbox__video" controls playsinline preload="metadata" hidden></video></div>' +
+          '<video class="lightbox__img lightbox__video" controls playsinline preload="metadata" hidden></video>' +
+          '<iframe class="lightbox__embed" title="Video" allow="accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen hidden></iframe></div>' +
         '<div class="lightbox__bar">' +
           '<div class="lightbox__text" aria-live="polite">' +
             '<p class="lightbox__caption"></p><p class="lightbox__meta"></p>' +
@@ -66,6 +67,7 @@
       document.body.appendChild(dialog);
       img = dialog.querySelector('img.lightbox__img');
       vid = dialog.querySelector('video.lightbox__video');
+      embed = dialog.querySelector('iframe.lightbox__embed');
       social = dialog.querySelector('.lightbox__social');
       sheet = dialog.querySelector('.lightbox__sheet');
       caption = dialog.querySelector('.lightbox__caption');
@@ -100,6 +102,8 @@
     }
 
     function stopVideo() {
+      embed.hidden = true;
+      embed.removeAttribute('src');
       vid.pause();
       vid.removeAttribute('src');
       vid.removeAttribute('poster');
@@ -110,15 +114,23 @@
       index = (i + items.length) % items.length;
       var it = items[index];
       stopVideo();
-      if (it.video) {
+      // Cloudflare Stream videos (…/iframe links) play in Stream's own player.
+      var streamed = it.video && /\/iframe(\?|$)/.test(it.href);
+      vid.hidden = true;
+      img.hidden = true;
+      if (streamed) {
         img.removeAttribute('src');
-        img.hidden = true;
+        embed.title = it.alt || 'Video';
+        embed.src = it.href + (it.href.indexOf('?') < 0 ? '?' : '&') + 'autoplay=true' +
+          (it.poster ? '&poster=' + encodeURIComponent(new URL(it.poster, location.href).href) : '');
+        embed.hidden = false;
+      } else if (it.video) {
+        img.removeAttribute('src');
         vid.hidden = false;
         if (it.poster) vid.poster = it.poster;
         vid.setAttribute('aria-label', it.alt || 'Video');
         vid.src = it.href;
       } else {
-        vid.hidden = true;
         img.hidden = false;
         img.src = it.href;
       }

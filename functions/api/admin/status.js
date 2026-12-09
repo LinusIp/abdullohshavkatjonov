@@ -7,6 +7,6 @@ export const onRequestGet = ({ env }) => json({
   repo: env.GITHUB_REPO || null,
   branch: env.GITHUB_BRANCH || 'main',
   database: Boolean(env.DB),
-  videos: Boolean(env.MEDIA),
+  videos: Boolean(env.STREAM_ACCOUNT_ID && env.STREAM_API_TOKEN),
   turnstile: Boolean(env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY)
 });

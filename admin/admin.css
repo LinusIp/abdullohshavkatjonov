@@ -163,3 +163,4 @@ a { color: var(--accent); }
 @keyframes spin { to { transform: rotate(360deg); } }
 .loading { display: flex; gap: .6rem; align-items: center; color: var(--muted); padding: 2rem 0; }
 .nowrap { white-space: nowrap; }
+.media__preview .player { display: block; width: 100%; aspect-ratio: 16 / 9; border: 0; }

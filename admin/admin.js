@@ -1,6 +1,6 @@
 // Site admin: posts, photos & videos, projects, bio, settings, videos and comments.
 // Content is saved as commits to the GitHub repository (Cloudflare then rebuilds
-// the site); videos go to R2; likes and comments live in D1.
+// the site); videos go to Cloudflare Stream; likes and comments live in D1.
 import yaml from './vendor/js-yaml.mjs';
 import { marked } from './vendor/marked.esm.js';
 
@@ -79,6 +79,24 @@ function fmtSize(n) {
   if (n > 1e6) return (n / 1e6).toFixed(1) + ' MB';
   return Math.max(1, Math.round(n / 1e3)) + ' KB';
 }
+// Stream videos are stored as their player link: https://customer-x.cloudflarestream.com/<uid>/iframe
+const isStream = (url) => /\/iframe(\?|$)/.test(url || '');
+const streamThumb = (url, height = 360) => url.replace(/\/iframe.*$/, `/thumbnails/thumbnail.jpg?time=1s&height=${height}`);
+const STREAM_ALLOW = 'accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture; fullscreen';
+function player(url) {
+  return isStream(url)
+    ? h('iframe', { src: url, allow: STREAM_ALLOW, allowfullscreen: true, loading: 'lazy', title: 'Video', class: 'player' })
+    : h('video', { src: url, controls: true, preload: 'metadata', playsInline: true });
+}
+function videoThumb(url) {
+  return isStream(url) ? h('img', { src: streamThumb(url), alt: '', loading: 'lazy' }) : h('video', { src: url + '#t=0.1', muted: true, preload: 'metadata' });
+}
+function fmtDuration(sec) {
+  if (!sec) return '';
+  const s = Math.round(sec);
+  const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
+  return (hh ? hh + ':' + pad(mm) : mm) + ':' + pad(ss);
+}
 function stars(n) { return n ? '★'.repeat(n) + '☆'.repeat(5 - n) : ''; }
 
 // Where an image path from the repo can be seen right now: a fresh upload,
@@ -98,7 +116,7 @@ function img(path, attrs = {}) {
   const el = h('img', { src: mediaUrl(path), alt: '', loading: 'lazy', ...attrs });
   el.addEventListener('error', () => {
     const fallback = rawUrl(path);
-    if (fallback && el.src !== fallback && !/^(https?:)?\/\//.test(path) && !path.startsWith('/media/')) el.src = fallback;
+    if (fallback && el.src !== fallback && !/^(https?:)?\/\//.test(path)) el.src = fallback;
   }, { once: true });
   return el;
 }
@@ -188,46 +206,66 @@ function stagedFor(text) {
   return out;
 }
 
-// Video upload to R2 in 50 MB parts with progress and retries.
-async function uploadVideo(file, onProgress) {
-  if (!status.videos) throw new ApiError('Video storage is not connected yet (R2 binding "MEDIA").');
-  const start = await api('/api/admin/videos', { method: 'POST', body: { action: 'start', name: file.name, type: file.type } });
-  const size = start.partSize;
-  const total = Math.max(1, Math.ceil(file.size / size));
-  const parts = [];
-  const done = new Array(total).fill(0);
-  const report = () => onProgress(done.reduce((a, b) => a + b, 0) / file.size);
-  const sendPart = (n) => new Promise((resolve, reject) => {
-    const chunk = file.slice((n - 1) * size, Math.min(file.size, n * size));
-    const xhr = new XMLHttpRequest();
-    xhr.open('PUT', `/api/admin/videos?key=${encodeURIComponent(start.key)}&uploadId=${encodeURIComponent(start.uploadId)}&part=${n}`);
-    xhr.setRequestHeader('x-admin', '1');
-    xhr.upload.onprogress = (e) => { done[n - 1] = e.loaded; report(); };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { done[n - 1] = chunk.size; report(); resolve(JSON.parse(xhr.responseText)); }
-      else reject(new ApiError(safeError(xhr.responseText) || `Upload failed (${xhr.status}).`));
-    };
-    xhr.onerror = () => reject(new ApiError('Network error while uploading.'));
-    xhr.send(chunk);
+// How long a video is, read in the browser before uploading (Stream reserves that
+// many minutes while the upload runs). Unknown for formats the browser cannot open.
+function videoSeconds(file) {
+  return new Promise((resolve) => {
+    const v = document.createElement('video');
+    const url = URL.createObjectURL(file);
+    const done = (n) => { URL.revokeObjectURL(url); resolve(Number.isFinite(n) && n > 0 ? n : null); };
+    v.preload = 'metadata';
+    v.onloadedmetadata = () => done(v.duration);
+    v.onerror = () => done(null);
+    setTimeout(() => done(null), 8000);
+    v.src = url;
   });
-  try {
-    let next = 1;
-    const worker = async () => {
-      while (next <= total) {
-        const n = next++;
-        for (let attempt = 1; ; attempt++) {
-          try { parts.push(await sendPart(n)); break; }
-          catch (e) { if (attempt >= 3) throw e; done[n - 1] = 0; await new Promise((r) => setTimeout(r, 1500 * attempt)); }
-        }
-      }
-    };
-    await Promise.all([worker(), worker(), worker()]);
-    parts.sort((a, b) => a.partNumber - b.partNumber);
-    return await api('/api/admin/videos', { method: 'POST', body: { action: 'finish', key: start.key, uploadId: start.uploadId, parts } });
-  } catch (e) {
-    api('/api/admin/videos', { method: 'POST', body: { action: 'abort', key: start.key, uploadId: start.uploadId } }).catch(() => {});
-    throw e;
+}
+
+// Uploads straight from the browser to Cloudflare Stream with the tus protocol:
+// 50 MB pieces, each retried, and a dropped connection resumes where it stopped.
+async function uploadVideo(file, onProgress) {
+  if (!status.videos) throw new ApiError('Cloudflare Stream is not connected yet (STREAM_ACCOUNT_ID and STREAM_API_TOKEN).');
+  if (!/^video\//.test(file.type) && !/\.(mp4|m4v|mov|mkv|webm|avi|flv|mpe?g|wmv|3gp|ogv|mxf|ts)$/i.test(file.name)) {
+    throw new ApiError('That file does not look like a video.');
   }
+  const seconds = await videoSeconds(file);
+  const { uploadUrl, uid } = await api('/api/admin/videos', { method: 'POST', body: { name: file.name, size: file.size, seconds } });
+  const CHUNK = 50 * 1024 * 1024; // a multiple of 256 KiB, as Stream requires
+  const tus = (method, headers, body, onUp) => new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open(method, uploadUrl);
+    xhr.setRequestHeader('Tus-Resumable', '1.0.0');
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    if (onUp) xhr.upload.onprogress = (e) => onUp(e.loaded);
+    xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve(xhr) : reject(new ApiError(`Upload failed (${xhr.status}).`)));
+    xhr.onerror = () => reject(new ApiError('Network error while uploading.'));
+    xhr.send(body);
+  });
+  let offset = 0;
+  let failures = 0;
+  while (offset < file.size) {
+    const chunk = file.slice(offset, Math.min(file.size, offset + CHUNK));
+    try {
+      const xhr = await tus('PATCH', { 'Upload-Offset': String(offset), 'Content-Type': 'application/offset+octet-stream' }, chunk,
+        (loaded) => onProgress((offset + loaded) / file.size));
+      const next = Number(xhr.getResponseHeader('Upload-Offset'));
+      offset = Number.isFinite(next) && next > offset ? next : offset + chunk.size;
+      failures = 0;
+      onProgress(offset / file.size);
+    } catch (e) {
+      if (++failures > 5) throw new ApiError(`${e.message} Try again; the upload will restart.`);
+      await new Promise((r) => setTimeout(r, 2000 * failures));
+      // Ask Stream how much it already has, then carry on from there.
+      try {
+        const head = await tus('HEAD', {});
+        const have = Number(head.getResponseHeader('Upload-Offset'));
+        if (Number.isFinite(have)) offset = have;
+      } catch { /* keep the old offset and retry */ }
+    }
+  }
+  const { video } = await api(`/api/admin/videos?uid=${uid}`);
+  if (!video.url) throw new ApiError('Uploaded, but Stream did not return a player link yet. Find it in the Video library in a minute.');
+  return video;
 }
 function safeError(text) { try { return JSON.parse(text).error; } catch { return ''; } }
 
@@ -353,8 +391,8 @@ const FIELDS = {
     const urlBtn = h('button', { type: 'button', class: 'btn btn--small' }, 'Paste a link');
     const removeBtn = h('button', { type: 'button', class: 'btn btn--small btn--danger', onclick: () => { current = ''; draw(); } }, 'Remove');
     const draw = () => {
-      preview.replaceChildren(current ? h('video', { src: current, controls: true, preload: 'metadata', playsInline: true })
-        : h('div', { class: 'media__empty' }, 'No video. Any length works; it is stored in Cloudflare R2.'));
+      preview.replaceChildren(current ? player(current)
+        : h('div', { class: 'media__empty' }, 'No video. Up to 6 hours long; it is stored and streamed by Cloudflare Stream.'));
       removeBtn.hidden = !current;
     };
     choose.addEventListener('click', async () => {
@@ -363,7 +401,7 @@ const FIELDS = {
       choose.disabled = true;
       try {
         const done = await uploadVideo(file, (f) => bar.set(f, `Uploading ${fmtSize(file.size * f)} of ${fmtSize(file.size)}…`));
-        current = done.url; draw(); bar.set(1, 'Uploaded. Remember to save.');
+        current = done.url; draw(); bar.set(1, 'Uploaded. Stream needs a few minutes to prepare it; you can save now.');
       } catch (e) { toast(e.message, true); bar.hide(); }
       finally { choose.disabled = false; }
     });
@@ -372,7 +410,7 @@ const FIELDS = {
       if (chosen) { current = chosen; draw(); }
     });
     urlBtn.addEventListener('click', () => {
-      const v = prompt('Video link (an MP4/WebM file URL, or a /media/videos/… path):', current);
+      const v = prompt('Video link (a Cloudflare Stream player link ending in /iframe, or an MP4/WebM file URL):', current);
       if (v != null) { current = v.trim(); draw(); }
     });
     draw();
@@ -410,7 +448,7 @@ const FIELDS = {
         preview.innerHTML = html;
         preview.querySelectorAll('img, video').forEach((m) => {
           const src = m.getAttribute('src') || '';
-          if (!/^(https?:)?\/\//.test(src) && !src.startsWith('/media/')) m.src = mediaUrl(src);
+          if (!/^(https?:)?\/\//.test(src)) m.src = mediaUrl(src);
         });
       }
       preview.hidden = !on; ta.hidden = on;
@@ -441,11 +479,13 @@ const FIELDS = {
         let url = choice;
         if (choice instanceof File) {
           btn.disabled = true;
-          try { url = (await uploadVideo(choice, (f) => bar.set(f, `Uploading video… ${Math.round(f * 100)}%`))).url; bar.hide(); }
+          try { url = (await uploadVideo(choice, (f) => bar.set(f, `Uploading video… ${Math.round(f * 100)}%`))).url; bar.set(1, 'Uploaded. Stream prepares it in a few minutes.'); }
           catch (e) { toast(e.message, true); bar.hide(); return; }
           finally { btn.disabled = false; }
         }
-        insert(`<video controls preload="metadata" playsinline src="${url}"></video>`);
+        insert(isStream(url)
+          ? `<iframe class="video-embed" src="${url}" title="Video" allow="${STREAM_ALLOW}" allowfullscreen loading="lazy"></iframe>`
+          : `<video controls preload="metadata" playsinline src="${url}"></video>`);
       }),
       tool('▶ YouTube', 'Insert YouTube video', () => {
         const link = prompt('YouTube link:');
@@ -585,7 +625,7 @@ function setupNotice() {
   const missing = [];
   if (!status.github) missing.push('GitHub (GITHUB_TOKEN and GITHUB_REPO): needed to save posts, photos, projects and bio.');
   if (!status.database) missing.push('Database (D1 binding "DB"): needed for likes, comments and reviews.');
-  if (!status.videos) missing.push('Video storage (R2 binding "MEDIA"): needed to upload videos.');
+  if (!status.videos) missing.push('Cloudflare Stream (STREAM_ACCOUNT_ID and STREAM_API_TOKEN): needed to upload videos.');
   if (!missing.length) return null;
   return h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Not connected yet. '), 'Follow docs/cloudflare.md in the repository to finish setup:', h('ul', {}, missing.map((m) => h('li', {}, m))));
 }
@@ -613,7 +653,7 @@ async function viewList(key, active) {
     if (col.view === 'grid') {
       body.replaceChildren(h('div', { class: 'grid' }, shown.map((e) => h('button', { class: 'tile', type: 'button', onclick: () => open(e) },
         h('div', { class: 'tile__img' },
-          e.data.image ? img(e.data.image) : e.data.video ? h('video', { src: e.data.video + '#t=0.1', muted: true, preload: 'metadata' }) : h('span', { class: 'muted small' }, 'No image'),
+          e.data.image ? img(e.data.image) : e.data.video ? videoThumb(e.data.video) : h('span', { class: 'muted small' }, 'No image'),
           e.data.video ? h('span', { class: 'tile__play' }, '▶ Video') : null),
         h('div', { class: 'tile__meta' }, h('div', {}, e.data.caption || h('span', { class: 'muted' }, 'No caption')), h('div', { class: 'muted' }, fmtDate(e.data.date)))))));
     } else {
@@ -724,40 +764,54 @@ async function viewData(key, active) {
   });
 }
 
+function videoState(v) {
+  if (v.error) return h('span', { style: 'color: var(--danger)' }, 'Failed: ' + v.error);
+  if (v.ready) return h('span', {}, ['Ready', v.duration ? ' · ' + fmtDuration(v.duration) : '', v.size ? ' · ' + fmtSize(v.size) : ''].join(''));
+  if (v.state === 'pendingupload') return h('span', { class: 'muted' }, 'Upload not finished');
+  return h('span', { class: 'muted' }, 'Processing' + (v.progress ? ` ${Math.round(v.progress)}%` : '…'));
+}
+
 async function viewVideos(active) {
   const body = h('div', {}, loading());
   const bar = progressBar();
   const upload = h('button', { class: 'btn btn--primary' }, '+ Upload video');
   shell(active, h('div', { class: 'head' }, h('h1', {}, 'Video library'), h('div', { class: 'head__actions' }, upload)),
-    h('p', { class: 'muted' }, 'Videos of any length, stored in Cloudflare R2. Add one to a post from the post editor, or to the gallery as a new photo or video.'),
+    h('p', { class: 'muted' }, 'Videos up to 6 hours long, streamed by Cloudflare Stream in the right quality for each viewer. Add one to a post from the post editor, or to the gallery as a new photo or video.'),
     bar.el, body);
+  let timer = null;
+  const stop = () => { clearTimeout(timer); window.removeEventListener('hashchange', stop); };
+  window.addEventListener('hashchange', stop);
   upload.addEventListener('click', async () => {
     const file = await pickFile('video/*');
     if (!file) return;
     upload.disabled = true;
     try {
       await uploadVideo(file, (f) => bar.set(f, `Uploading ${file.name}: ${fmtSize(file.size * f)} of ${fmtSize(file.size)}`));
-      bar.set(1, 'Uploaded.'); toast('Video uploaded.'); draw();
+      bar.set(1, 'Uploaded. Stream is preparing it; this page updates by itself.'); toast('Video uploaded.'); draw();
     } catch (e) { toast(e.message, true); bar.hide(); }
     finally { upload.disabled = false; }
   });
   const draw = async () => {
+    clearTimeout(timer);
     try {
       const { videos } = await api('/api/admin/videos');
       if (!videos.length) { body.replaceChildren(h('div', { class: 'empty-state' }, 'No videos yet.')); return; }
       body.replaceChildren(h('div', { class: 'grid' }, videos.map((v) => h('div', { class: 'tile', style: 'cursor: default' },
-        h('div', { class: 'tile__img' }, h('video', { src: v.url, controls: true, preload: 'metadata', playsInline: true })),
+        h('div', { class: 'tile__img' }, v.ready && v.thumbnail ? h('img', { src: v.thumbnail, alt: '', loading: 'lazy' }) : h('span', { class: 'spinner' })),
         h('div', { class: 'tile__meta' },
-          h('div', { title: v.key }, v.key.replace(/^videos\//, '')),
-          h('div', { class: 'muted' }, `${fmtSize(v.size)} · ${fmtDate(v.uploaded)}`),
+          h('div', { title: v.name }, v.name),
+          h('div', { class: 'small' }, videoState(v)),
           h('div', { class: 'media__actions', style: 'margin-top:.4rem' },
-            h('button', { class: 'btn btn--small', onclick: () => { navigator.clipboard.writeText(location.origin + v.url); toast('Link copied.'); } }, 'Copy link'),
+            v.url ? h('a', { class: 'btn btn--small', href: v.url, target: '_blank', rel: 'noopener' }, 'Watch') : null,
+            v.url ? h('button', { class: 'btn btn--small', onclick: () => { navigator.clipboard.writeText(v.url); toast('Player link copied.'); } }, 'Copy link') : null,
             h('button', { class: 'btn btn--small btn--danger', onclick: async (e) => {
-              if (!confirm('Delete this video? Posts or photos that use it will show a broken video.')) return;
+              if (!confirm('Delete this video from Stream? Posts or photos that use it will show an empty player.')) return;
               busy(e.currentTarget, true, '…');
-              try { await api(`/api/admin/videos?key=${encodeURIComponent(v.key)}`, { method: 'DELETE' }); toast('Video deleted.'); draw(); }
+              try { await api(`/api/admin/videos?uid=${v.uid}`, { method: 'DELETE' }); toast('Video deleted.'); draw(); }
               catch (err) { toast(err.message, true); }
             } }, 'Delete')))))));
+      // Keep checking while Stream is still preparing something.
+      if (videos.some((v) => !v.ready && !v.error && v.state !== 'pendingupload')) timer = setTimeout(draw, 8000);
     } catch (e) { body.replaceChildren(errorBox(e)); }
   };
   draw();
@@ -778,9 +832,10 @@ function chooseVideo(allowUpload) {
     dlg.addEventListener('cancel', () => close(null));
     try {
       const { videos } = await api('/api/admin/videos');
-      list.replaceChildren(...(videos.length ? videos.map((v) => h('button', { class: 'tile', type: 'button', onclick: () => close(v.url) },
-        h('div', { class: 'tile__img' }, h('video', { src: v.url + '#t=0.1', muted: true, preload: 'metadata' })),
-        h('div', { class: 'tile__meta' }, h('div', {}, v.key.replace(/^videos\//, '')), h('div', { class: 'muted' }, fmtSize(v.size)))))
+      const usable = videos.filter((v) => v.url && !v.error && v.state !== 'pendingupload');
+      list.replaceChildren(...(usable.length ? usable.map((v) => h('button', { class: 'tile', type: 'button', onclick: () => close(v.url) },
+        h('div', { class: 'tile__img' }, v.ready && v.thumbnail ? h('img', { src: v.thumbnail, alt: '', loading: 'lazy' }) : h('span', { class: 'spinner' })),
+        h('div', { class: 'tile__meta' }, h('div', {}, v.name), h('div', { class: 'small' }, videoState(v)))))
         : [h('p', { class: 'muted' }, 'No videos in the library yet.')]));
     } catch (e) { list.replaceChildren(errorBox(e)); }
   });

@@ -1361,3 +1361,12 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 @media (min-width: 40.01rem) {
   .lightbox:has(.lightbox__sheet:not([hidden])) .lightbox__close { color: var(--ink); border-color: var(--rule); background: var(--bg); }
 }
+.lightbox__embed {
+  display: block;
+  width: min(100%, calc((100dvh - 10rem) * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 2px;
+  background: #000;
+}
+.lightbox__embed[hidden] { display: none; }

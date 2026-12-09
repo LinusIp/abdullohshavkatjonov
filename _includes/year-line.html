@@ -59,7 +59,7 @@
     {%- assign _yl_sep = "," -%}
   {%- endfor -%}
   {%- for g in site.gallery -%}
-    {%- assign _yl_src = "" -%}{%- assign _yl_vid = "" -%}{%- assign _yl_id = g.id | split: "/" | last | prepend: "photo:" -%}
+    {%- assign _yl_src = "" -%}{%- assign _yl_vid = "" -%}{%- assign _yl_id = g.relative_path | split: "/" | last | remove: ".md" | prepend: "photo:" -%}
     {%- if g.image and g.image != "" -%}{%- if g.image contains "://" -%}{%- assign _yl_src = g.image -%}{%- else -%}{%- assign _yl_src = g.image | relative_url -%}{%- endif -%}{%- endif -%}
     {%- if g.video and g.video != "" -%}{%- if g.video contains "://" -%}{%- assign _yl_vid = g.video -%}{%- else -%}{%- assign _yl_vid = g.video | relative_url -%}{%- endif -%}{%- endif -%}
     {%- if _yl_vid != "" -%}
