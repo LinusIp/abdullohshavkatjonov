@@ -102,9 +102,10 @@ layout: default
     setTimeout(function () {
       typing.classList.remove('chat__msg--typing');
       typing.removeAttribute('aria-label');
-      typing.textContent = "Great, let's build your Atlas! I'm opening your plan now. Sign in (or create a free account) so it's saved, and we'll keep talking there.";
+      typing.textContent = "Great, let's build your Atlas! First, sign in or create a free account so your plan is saved. Taking you to sign in…";
       log.scrollTop = log.scrollHeight;
-      setTimeout(function () { location.href = '/atlas/#/assistant?q=' + encodeURIComponent(text); }, 1600);
+      // Straight to sign-in; once signed in, Atlas opens the chat with this message sent.
+      setTimeout(function () { location.href = '/atlas/#/account?next=' + encodeURIComponent('/assistant?q=' + encodeURIComponent(text)); }, 1600);
     }, 900);
   }
   chips.addEventListener('click', function (e) { var b = e.target.closest('.chat__chip'); if (b) send(b.textContent); });

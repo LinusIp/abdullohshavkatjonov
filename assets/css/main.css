@@ -1394,6 +1394,9 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 .chat__dot { width: 7px; height: 7px; border-radius: 999px; background: #2e9e5b; }
 
 .chat__log { list-style: none; margin: 0; padding: 1.1rem; display: flex; flex-direction: column; gap: .55rem; min-height: 11rem; max-height: 22rem; overflow-y: auto; }
+/* Like chat apps: it scrolls, without a scrollbar drawn beside the messages. */
+.chat__log { scrollbar-width: none; }
+.chat__log::-webkit-scrollbar { display: none; }
 .chat__msg {
   max-width: 82%; padding: .65rem .95rem; border-radius: 18px; line-height: 1.45; font-size: .98rem;
   animation: chat-in .22s var(--ease) both;
