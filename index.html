@@ -36,6 +36,49 @@ layout: default
 </div>
 </div>
 
+{%- comment -%}"Your own Atlas": visitors describe their goals and the Atlas assistant (served at /atlas/)
+  shapes a copy of Atlas into their own plan, saved to their account. The message goes to
+  /atlas/#/assistant?q=…; Atlas asks them to sign in or create an account first.{%- endcomment %}
+<section class="wrap section atlas-cta" aria-labelledby="own-atlas">
+  <div class="section-head">
+    <h2 class="section-title" id="own-atlas">Build your own Atlas</h2>
+    <a class="section-more" href="/atlas/">Open Atlas{% include icon.html name="arrow-right" %}</a>
+  </div>
+  <div class="atlas-cta__card">
+    <p class="atlas-cta__lead">Atlas is the five-year plan I follow every day: courses, projects and a daily schedule. Tell its assistant where you want to get, what you already know and how much time you have, and it turns Atlas into a version made for you.</p>
+    <ol class="atlas-cta__steps">
+      <li><span class="meta">1</span> Say what you want to become</li>
+      <li><span class="meta">2</span> Sign in, or create a free account</li>
+      <li><span class="meta">3</span> Chat; it builds your plan, you approve each change</li>
+    </ol>
+    <form class="atlas-cta__form" action="/atlas/" method="get" data-atlas-cta>
+      <label class="atlas-cta__label" for="atlas-goal">What do you want your next five years to lead to?</label>
+      <textarea id="atlas-goal" name="q" rows="3" maxlength="1000" placeholder="I want to become a machine learning engineer. I know some Python and have 3 hours a day."></textarea>
+      <div class="atlas-cta__ideas" aria-label="Ideas">
+        <button type="button" class="atlas-cta__idea">I want to make my own video games</button>
+        <button type="button" class="atlas-cta__idea">I want to get into AI research</button>
+        <button type="button" class="atlas-cta__idea">I'm new to programming and have weekends only</button>
+      </div>
+      <button type="submit" class="atlas-cta__go">Build my Atlas{% include icon.html name="arrow-right" %}</button>
+    </form>
+  </div>
+</section>
+<script>
+(function () {
+  var form = document.querySelector('[data-atlas-cta]');
+  if (!form) return;
+  var box = form.querySelector('textarea');
+  form.querySelectorAll('.atlas-cta__idea').forEach(function (b) {
+    b.addEventListener('click', function () { box.value = b.textContent; box.focus(); });
+  });
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var text = box.value.trim();
+    location.href = '/atlas/#/assistant' + (text ? '?q=' + encodeURIComponent(text) : '');
+  });
+})();
+</script>
+
 <section class="wrap section" aria-labelledby="writing">
   <div class="section-head">
     <h2 class="section-title" id="writing">Writing</h2>

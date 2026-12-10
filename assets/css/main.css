@@ -1370,3 +1370,43 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
   background: #000;
 }
 .lightbox__embed[hidden] { display: none; }
+
+/* ---------- Build your own Atlas (home page) ---------- */
+
+.atlas-cta__card {
+  padding: clamp(1.25rem, 3vw, 2rem);
+  background: var(--surface);
+  border-radius: 10px;
+  display: grid;
+  gap: 1.25rem;
+}
+.atlas-cta__lead { font-size: 1.125rem; line-height: 1.6; max-width: 46rem; }
+.atlas-cta__steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: var(--text-sm); }
+.atlas-cta__steps li { display: flex; align-items: center; gap: .5rem; }
+.atlas-cta__steps .meta {
+  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px;
+  background: var(--bg); color: var(--link); font-weight: 600;
+}
+.atlas-cta__form { display: grid; gap: .75rem; }
+.atlas-cta__label { font-weight: 600; font-family: var(--font-sans); }
+.atlas-cta__form textarea {
+  width: 100%; padding: .85rem 1rem; border: 1px solid var(--tone-300); border-radius: 8px;
+  background: color-mix(in srgb, var(--bg) 60%, white); color: var(--ink);
+  font: inherit; font-size: 1rem; line-height: 1.5; resize: vertical; min-height: 5.5rem;
+}
+.atlas-cta__form textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.atlas-cta__ideas { display: flex; flex-wrap: wrap; gap: .5rem; }
+.atlas-cta__idea {
+  min-height: 2.5rem; padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--rule);
+  background: var(--bg); color: var(--ink); font: 500 var(--text-sm)/1.3 var(--font-sans); cursor: pointer; text-align: left;
+}
+.atlas-cta__idea:hover { background: color-mix(in srgb, var(--bg) 70%, var(--tone-200)); }
+.atlas-cta__go {
+  justify-self: start; display: inline-flex; align-items: center; gap: .5rem;
+  min-height: 2.9rem; padding: .6rem 1.5rem; border: 0; border-radius: 999px;
+  background: var(--ink); color: var(--bg); font: 600 1rem/1 var(--font-sans); cursor: pointer;
+}
+.atlas-cta__go:hover { background: var(--link-hover); }
+.atlas-cta__go .icon { width: 1em; height: 1em; transition: transform .2s var(--ease); }
+.atlas-cta__go:hover .icon { transform: translateX(3px); }
+@media (prefers-reduced-motion: reduce) { .atlas-cta__go .icon, .atlas-cta__go:hover .icon { transition: none; transform: none; } }
