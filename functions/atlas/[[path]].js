@@ -8,7 +8,10 @@ export async function onRequest({ request }) {
   if (url.pathname === '/atlas') return Response.redirect(url.origin + '/atlas/' + url.search, 301);
   if (request.method !== 'GET' && request.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
 
-  const target = UPSTREAM + url.pathname.slice('/atlas'.length) + url.search;
+  // Cloudflare Pages redirects /index.html to /. Atlas's service worker caches index.html for offline use, and a
+  // cached redirect cannot answer a page load (the browser shows ERR_FAILED), so ask for "/" and answer 200.
+  const rest = url.pathname.slice('/atlas'.length).replace(/(^|\/)index\.html$/, '$1') || '/';
+  const target = UPSTREAM + rest + url.search;
   const headers = new Headers(request.headers);
   headers.delete('cookie');
   const upstream = await fetch(target, { method: request.method, headers, redirect: 'manual' });
