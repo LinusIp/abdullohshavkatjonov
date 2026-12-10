@@ -1410,3 +1410,4 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 .atlas-cta__go .icon { width: 1em; height: 1em; transition: transform .2s var(--ease); }
 .atlas-cta__go:hover .icon { transform: translateX(3px); }
 @media (prefers-reduced-motion: reduce) { .atlas-cta__go .icon, .atlas-cta__go:hover .icon { transition: none; transform: none; } }
+.atlas-cta__install { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--muted); max-width: 46rem; line-height: 1.5; }
