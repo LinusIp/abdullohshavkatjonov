@@ -44,76 +44,22 @@ layout: default
     <h2 class="section-title" id="own-atlas">Build your own Atlas</h2>
     <a class="section-more" href="/atlas/">Open Atlas{% include icon.html name="arrow-right" %}</a>
   </div>
-  <p class="atlas-cta__lead">Atlas is the five-year plan I follow every day. Talk to its assistant and it turns Atlas into a plan made for you: your goals, your schedule, your courses.</p>
-  <div class="chat" data-atlas-chat>
+  <p class="atlas-cta__lead">Atlas is the five-year plan I follow every day. Talk to its assistant: tell it what you want to become, and it builds a version of Atlas made for you. No account needed to start.</p>
+  {%- comment -%}The real assistant (Gemini, through the Atlas API), from the Atlas app at /atlas/, embedded: what a
+    visitor builds here is already in their Atlas, and after applying a plan it offers signing in to keep it.{%- endcomment %}
+  <div class="chat">
     <div class="chat__top">
       <img class="chat__avatar" src="/atlas/brand/atlas-icon-light-192.png" alt="" width="40" height="40" loading="lazy">
       <div>
         <p class="chat__name">Atlas assistant</p>
         <p class="chat__status"><span class="chat__dot" aria-hidden="true"></span>Online · builds your plan with you</p>
       </div>
+      <a class="chat__open" href="/atlas/#/assistant" title="Open in Atlas">Full screen{% include icon.html name="arrow-right" %}</a>
     </div>
-    <ol class="chat__log" aria-live="polite" aria-label="Conversation">
-      <li class="chat__msg chat__msg--bot">Hi! I'm Atlas 👋 I help people plan the next five years of learning.</li>
-      <li class="chat__msg chat__msg--bot">What do you want to become? Tell me what you already know and how much time you have each day.</li>
-    </ol>
-    <div class="chat__chips" aria-label="Quick replies">
-      <button type="button" class="chat__chip">I want to make my own video games</button>
-      <button type="button" class="chat__chip">I want to get into AI research</button>
-      <button type="button" class="chat__chip">I'm new to programming, weekends only</button>
-    </div>
-    <form class="chat__bar" action="/atlas/" method="get">
-      <label class="visually-hidden" for="atlas-goal">Message Atlas</label>
-      <textarea id="atlas-goal" name="q" rows="1" maxlength="1000" placeholder="Message Atlas…" autocomplete="off"></textarea>
-      <button type="submit" class="chat__send" aria-label="Send">{% include icon.html name="arrow-right" %}</button>
-    </form>
+    <iframe class="chat__frame" src="/atlas/#/assistant" title="Atlas assistant" loading="lazy" allow="clipboard-write"></iframe>
   </div>
-  <p class="atlas-cta__install meta">Free account; you approve every change. On your phone? Add Atlas to your home screen and it works like an app, offline too (Android: Install; iPhone: Share, then “Add to Home Screen”).</p>
+  <p class="atlas-cta__install meta">Free; you approve every change. On your phone? Add Atlas to your home screen and it works like an app, offline too (Android: Install; iPhone: Share, then “Add to Home Screen”).</p>
 </section>
-<script>
-(function () {
-  var root = document.querySelector('[data-atlas-chat]');
-  if (!root) return;
-  var log = root.querySelector('.chat__log');
-  var box = root.querySelector('textarea');
-  var form = root.querySelector('form');
-  var chips = root.querySelector('.chat__chips');
-  var sent = false;
-  function bubble(text, who) {
-    var li = document.createElement('li');
-    li.className = 'chat__msg chat__msg--' + who;
-    li.textContent = text;
-    log.appendChild(li);
-    log.scrollTop = log.scrollHeight;
-    return li;
-  }
-  function grow() { box.style.height = 'auto'; box.style.height = Math.min(box.scrollHeight, 140) + 'px'; }
-  function send(text) {
-    text = text.trim();
-    if (!text || sent) return;
-    sent = true;
-    bubble(text, 'me');
-    box.value = ''; grow();
-    chips.hidden = true;
-    var typing = bubble('', 'bot');
-    typing.classList.add('chat__msg--typing');
-    typing.innerHTML = '<span></span><span></span><span></span>';
-    typing.setAttribute('aria-label', 'Atlas is typing');
-    setTimeout(function () {
-      typing.classList.remove('chat__msg--typing');
-      typing.removeAttribute('aria-label');
-      typing.textContent = "Great, let's build your Atlas! First, sign in or create a free account so your plan is saved. Taking you to sign in…";
-      log.scrollTop = log.scrollHeight;
-      // Straight to sign-in; once signed in, Atlas opens the chat with this message sent.
-      setTimeout(function () { location.href = '/atlas/#/account?next=' + encodeURIComponent('/assistant?q=' + encodeURIComponent(text)); }, 1600);
-    }, 900);
-  }
-  chips.addEventListener('click', function (e) { var b = e.target.closest('.chat__chip'); if (b) send(b.textContent); });
-  form.addEventListener('submit', function (e) { e.preventDefault(); send(box.value); });
-  box.addEventListener('input', grow);
-  box.addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(box.value); } });
-})();
-</script>
 
 <section class="wrap section" aria-labelledby="writing">
   <div class="section-head">

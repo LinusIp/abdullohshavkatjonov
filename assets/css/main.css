@@ -1431,3 +1431,8 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 .chat__send:hover { background: var(--link-hover); }
 .chat__send .icon { width: 1.15rem; height: 1.15rem; transform: rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) { .chat__msg, .chat__msg--typing span { animation: none; } }
+
+/* The embedded assistant (the Atlas app at /atlas/#/assistant) */
+.chat__frame { display: block; width: 100%; height: min(640px, 78vh); border: 0; background: var(--bg); }
+.chat__open { margin-left: auto; display: inline-flex; align-items: center; gap: .3rem; font-size: var(--text-xs); color: var(--link); text-decoration: none; }
+.chat__open .icon { width: .9em; height: .9em; }
