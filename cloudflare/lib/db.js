@@ -21,6 +21,12 @@ const SCHEMA = [
      created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now')),
      PRIMARY KEY (item, visitor)
    )`,
+  // Site content: one row per file the Jekyll build needs (posts, gallery, projects, data).
+  `CREATE TABLE IF NOT EXISTS content (
+     path TEXT PRIMARY KEY,
+     body TEXT NOT NULL,
+     updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%SZ','now'))
+   )`,
   `CREATE TABLE IF NOT EXISTS login_attempts (
      ip_hash TEXT NOT NULL,
      at INTEGER NOT NULL

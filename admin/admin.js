@@ -1,6 +1,6 @@
 // Site admin: posts, photos & videos, projects, bio, settings, videos and comments.
-// Content is saved as commits to the GitHub repository (Cloudflare then rebuilds
-// the site); videos go to Cloudflare Stream; likes and comments live in D1.
+// Everything is stored in Cloudflare: text content and likes/comments in D1,
+// images in R2, videos in Stream. Saving triggers a Pages rebuild.
 import yaml from './vendor/js-yaml.mjs';
 import { marked } from './vendor/marked.esm.js';
 
@@ -9,7 +9,7 @@ import { marked } from './vendor/marked.esm.js';
 const app = document.getElementById('app');
 let status = null;                 // what is connected, from /api/admin/status
 const cache = {};                  // dir -> parsed entries
-const pending = new Map();         // repo path -> { base64, url } images not yet committed
+const pending = new Map();         // R2 key ("media/…") -> { base64, url } images not yet saved
 
 function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
@@ -97,10 +97,13 @@ function fmtDuration(sec) {
   const hh = Math.floor(s / 3600), mm = Math.floor((s % 3600) / 60), ss = s % 60;
   return (hh ? hh + ':' + pad(mm) : mm) + ':' + pad(ss);
 }
+function savedMessage(res, what = 'Saved.') {
+  return res && res.rebuilding ? `${what} The live site updates in about 2 minutes.`
+    : `${what} The site could not be rebuilt automatically; see the yellow notice.`;
+}
 function stars(n) { return n ? '★'.repeat(n) + '☆'.repeat(5 - n) : ''; }
 
-// Where an image path from the repo can be seen right now: a fresh upload,
-// the built site, or (before the next build finishes) GitHub itself.
+// Where an image can be seen right now: a fresh upload (not saved yet) or the site.
 function mediaUrl(path) {
   if (!path) return '';
   if (/^(https?:)?\/\//.test(path)) return path;
@@ -108,17 +111,8 @@ function mediaUrl(path) {
   if (pending.has(clean)) return pending.get(clean).url;
   return '/' + clean;
 }
-function rawUrl(path) {
-  if (!status || !status.repo) return '';
-  return `https://raw.githubusercontent.com/${status.repo}/${status.branch}/${path.replace(/^\//, '')}`;
-}
 function img(path, attrs = {}) {
-  const el = h('img', { src: mediaUrl(path), alt: '', loading: 'lazy', ...attrs });
-  el.addEventListener('error', () => {
-    const fallback = rawUrl(path);
-    if (fallback && el.src !== fallback && !/^(https?:)?\/\//.test(path)) el.src = fallback;
-  }, { once: true });
-  return el;
+  return h('img', { src: mediaUrl(path), alt: '', loading: 'lazy', ...attrs });
 }
 
 /* ------------------------------------------------------- front matter */
@@ -189,8 +183,8 @@ function pickFile(accept) {
   });
 }
 
-// Stages an image for the next save; returns its repo path.
-async function stageImage(file, folder) {
+// Stages an image for the next save; returns the path content should use ("/media/…").
+async function stageImage(file, folder = 'media') {
   if (file.size > 25e6) throw new ApiError('Images must be under 25 MB.');
   const small = await shrinkImage(file);
   const ext = (small.name.split('.').pop() || 'jpg').toLowerCase().replace('jpeg', 'jpg');
@@ -198,7 +192,7 @@ async function stageImage(file, folder) {
   const base = slugify(small.name.replace(/\.\w+$/, '')).slice(0, 40);
   const path = `${folder}/${Date.now().toString(36)}-${base}.${ext}`;
   pending.set(path, { base64: await fileToBase64(small), url: URL.createObjectURL(small) });
-  return path;
+  return '/' + path;
 }
 function stagedFor(text) {
   const out = [];
@@ -373,7 +367,7 @@ const FIELDS = {
       const file = await pickFile('image/*');
       if (!file) return;
       busy(choose, true, 'Preparing…');
-      try { current = await stageImage(file, def.folder || 'assets'); draw(); }
+      try { current = await stageImage(file, def.folder || 'media'); draw(); }
       catch (e) { toast(e.message, true); }
       finally { busy(choose, false); choose.textContent = 'Replace image'; }
     });
@@ -469,7 +463,7 @@ const FIELDS = {
         const file = await pickFile('image/*');
         if (!file) return;
         busy(btn, true, 'Preparing…');
-        try { const path = await stageImage(file, 'assets'); insert(`![${file.name.replace(/\.\w+$/, '')}](${path})`); }
+        try { const path = await stageImage(file, 'media'); insert(`![${file.name.replace(/\.\w+$/, '')}](${path})`); }
         catch (e) { toast(e.message, true); }
         finally { busy(btn, false); }
       }),
@@ -512,7 +506,7 @@ const COLLECTIONS = {
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'topics', label: 'Categories', type: 'list', hint: 'For example coding, life, gamedev. New names make a new blog filter.' },
       { name: 'description', label: 'Summary', type: 'text', rows: 3, hint: 'One or two sentences for the blog list and link previews.' },
-      { name: 'cover', label: 'Cover image', type: 'image', folder: 'assets', hint: 'Used when the post is shared.' },
+      { name: 'cover', label: 'Cover image', type: 'image', folder: 'media', hint: 'Used when the post is shared.' },
       { name: 'reading_style', label: 'Reading style', type: 'select', default: 'essay', options: [['essay', 'Essay'], ['technical', 'Technical (wide code, heading links, contents list)']] },
       { name: 'medium_url', label: 'Original Medium link', type: 'string', inputType: 'url' }
     ],
@@ -527,7 +521,7 @@ const COLLECTIONS = {
   gallery: {
     label: 'Photos & videos', single: 'photo or video', dir: '_gallery', view: 'grid',
     fields: [
-      { name: 'image', label: 'Photo', type: 'image', folder: 'assets/gallery', hint: 'For a video this is optional: it is shown before the video plays.' },
+      { name: 'image', label: 'Photo', type: 'image', folder: 'media/gallery', hint: 'For a video this is optional: it is shown before the video plays.' },
       { name: 'video', label: 'Video', type: 'video' },
       { name: 'date', label: 'Date', type: 'date', required: true },
       { name: 'caption', label: 'Caption', type: 'text', rows: 2 },
@@ -543,7 +537,7 @@ const COLLECTIONS = {
     fields: [
       { name: 'title', label: 'Title', type: 'string', required: true, main: true },
       { name: 'description', label: 'One-line description', type: 'string', main: true },
-      { name: 'cover', label: 'Cover image', type: 'image', folder: 'assets', hint: 'Leave empty on YouTube projects to use the video thumbnail.' },
+      { name: 'cover', label: 'Cover image', type: 'image', folder: 'media', hint: 'Leave empty on YouTube projects to use the video thumbnail.' },
       { name: 'tags', label: 'Tags', type: 'list' },
       { name: 'repo_url', label: 'Repository link', type: 'string', inputType: 'url' },
       { name: 'demo_url', label: 'Demo or play link', type: 'string', inputType: 'url' },
@@ -568,7 +562,7 @@ const DATA_FILES = {
       { name: 'name', label: 'Name', type: 'string' },
       { name: 'tagline', label: 'Tagline', type: 'text', rows: 2 },
       { name: 'intro', label: 'Intro', type: 'text', rows: 6 },
-      { name: 'photo', label: 'Photo', type: 'image', folder: 'assets' },
+      { name: 'photo', label: 'Photo', type: 'image', folder: 'media' },
       { name: 'facts', label: 'Quick facts', type: 'objects', hint: 'Shown under the intro.', fields: [{ name: 'label', label: 'Label' }, { name: 'value', label: 'Value' }] },
       { name: 'email', label: 'Email (shown in the footer)', type: 'string', inputType: 'email' },
       { name: 'links', label: 'Links', type: 'objects', fields: [{ name: 'label', label: 'Label' }, { name: 'url', label: 'URL' }] }
@@ -617,14 +611,16 @@ function shell(active, ...content) {
       nav('#/settings', 'Settings'),
       h('div', { class: 'side__foot' },
         h('a', { href: '/', target: '_blank', rel: 'noopener' }, 'View site ↗'),
+        h('a', { href: '/api/admin/content?backup=1', download: '' }, 'Download backup'),
         h('a', { href: '#', onclick: async (e) => { e.preventDefault(); await api('/api/admin/logout', { method: 'POST' }).catch(() => {}); showLogin(); } }, 'Sign out'))),
     h('main', { class: 'main', id: 'main' }, setupNotice(), ...content)));
 }
 
 function setupNotice() {
   const missing = [];
-  if (!status.github) missing.push('GitHub (GITHUB_TOKEN and GITHUB_REPO): needed to save posts, photos, projects and bio.');
-  if (!status.database) missing.push('Database (D1 binding "DB"): needed for likes, comments and reviews.');
+  if (!status.database) missing.push('Database (D1 binding "DB"): needed for posts, photos, projects, likes and comments.');
+  if (!status.images) missing.push('Image storage (R2 binding "MEDIA"): needed to upload images.');
+  if (!status.rebuild) missing.push('Rebuild hook (DEPLOY_HOOK_URL): needed so saved changes reach the live site.');
   if (!status.videos) missing.push('Cloudflare Stream (STREAM_ACCOUNT_ID and STREAM_API_TOKEN): needed to upload videos.');
   if (!missing.length) return null;
   return h('div', { class: 'notice notice--warn' }, h('strong', {}, 'Not connected yet. '), 'Follow docs/cloudflare.md in the repository to finish setup:', h('ul', {}, missing.map((m) => h('li', {}, m))));
@@ -711,14 +707,14 @@ async function viewEdit(key, path, active) {
     if (isNew && (cache[col.dir] || []).some((x) => x.path === target)) { toast('Something with this name already exists. Change the title or date.', true); return; }
     busy(save, true, 'Saving…');
     try {
-      await api('/api/admin/content', { method: 'POST', body: {
+      const res = await api('/api/admin/content', { method: 'POST', body: {
         message: `${isNew ? 'Create' : 'Update'} ${target}`,
         files: [{ path: target, text: doc }, ...stagedFor(doc)]
       } });
       stagedFor(doc).forEach((f) => pending.delete(f.path));
       const fresh = { path: target, name: target.split('/').pop(), text: doc, ...parseDoc(doc) };
       if (cache[col.dir]) cache[col.dir] = [...cache[col.dir].filter((x) => x.path !== target), fresh];
-      toast('Saved. The live site updates in about 2 minutes.');
+      toast(savedMessage(res));
       location.hash = `#/${key}`;
     } catch (err) { toast(err.message, true); }
     finally { busy(save, false); }
@@ -727,9 +723,9 @@ async function viewEdit(key, path, active) {
     if (!confirm(`Delete “${col.title(entry.data)}”? This cannot be undone here (it stays in GitHub history).`)) return;
     busy(del, true, 'Deleting…');
     try {
-      await api('/api/admin/content', { method: 'POST', body: { message: `Delete ${entry.path}`, remove: [entry.path] } });
+      const res = await api('/api/admin/content', { method: 'POST', body: { message: `Delete ${entry.path}`, remove: [entry.path] } });
       if (cache[col.dir]) cache[col.dir] = cache[col.dir].filter((x) => x.path !== entry.path);
-      toast('Deleted. The live site updates in about 2 minutes.');
+      toast(savedMessage(res, 'Deleted.'));
       location.hash = `#/${key}`;
     } catch (err) { toast(err.message, true); busy(del, false); }
   });
@@ -755,10 +751,10 @@ async function viewData(key, active) {
     const text = dumpYaml(out);
     busy(save, true, 'Saving…');
     try {
-      await api('/api/admin/content', { method: 'POST', body: { message: `Update ${def.path}`, files: [{ path: def.path, text }, ...stagedFor(text)] } });
+      const res = await api('/api/admin/content', { method: 'POST', body: { message: `Update ${def.path}`, files: [{ path: def.path, text }, ...stagedFor(text)] } });
       stagedFor(text).forEach((f) => pending.delete(f.path));
       data = out;
-      toast('Saved. The live site updates in about 2 minutes.');
+      toast(savedMessage(res));
     } catch (err) { toast(err.message, true); }
     finally { busy(save, false); }
   });
