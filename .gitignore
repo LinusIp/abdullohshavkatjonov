@@ -8,3 +8,9 @@ Gemfile.lock
 .dev.vars
 .wrangler/
 node_modules/
+# Site content lives in Cloudflare (D1 and R2); the build writes these from it (cloudflare/build/pull-content.mjs).
+/_posts/
+/_gallery/
+/_projects/
+/_data/bio.yml
+/_data/settings.yml
