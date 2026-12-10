@@ -1371,43 +1371,60 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 }
 .lightbox__embed[hidden] { display: none; }
 
-/* ---------- Build your own Atlas (home page) ---------- */
+/* ---------- Build your own Atlas: the chat on the home page ---------- */
 
-.atlas-cta__card {
-  padding: clamp(1.25rem, 3vw, 2rem);
-  background: var(--surface);
-  border-radius: 10px;
-  display: grid;
-  gap: 1.25rem;
+.atlas-cta__lead { font-size: 1.125rem; line-height: 1.6; max-width: 46rem; margin-bottom: 1.25rem; }
+.atlas-cta__install { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--muted); max-width: 46rem; line-height: 1.5; margin-top: .9rem; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+.chat {
+  max-width: 44rem;
+  display: flex; flex-direction: column;
+  background: color-mix(in srgb, var(--bg) 55%, white);
+  border: 1px solid var(--rule);
+  border-radius: 20px;
+  box-shadow: 0 18px 50px -28px var(--shadow);
+  overflow: hidden;
+  font-family: var(--font-sans);
 }
-.atlas-cta__lead { font-size: 1.125rem; line-height: 1.6; max-width: 46rem; }
-.atlas-cta__steps { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: var(--text-sm); }
-.atlas-cta__steps li { display: flex; align-items: center; gap: .5rem; }
-.atlas-cta__steps .meta {
-  display: inline-grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 999px;
-  background: var(--bg); color: var(--link); font-weight: 600;
+.chat__top { display: flex; align-items: center; gap: .75rem; padding: .85rem 1.1rem; border-bottom: 1px solid var(--rule); background: var(--surface); }
+.chat__avatar { width: 40px; height: 40px; border-radius: 12px; flex: none; }
+.chat__name { font-weight: 600; line-height: 1.2; }
+.chat__status { font-size: var(--text-xs); color: var(--muted); display: flex; align-items: center; gap: .35rem; }
+.chat__dot { width: 7px; height: 7px; border-radius: 999px; background: #2e9e5b; }
+
+.chat__log { list-style: none; margin: 0; padding: 1.1rem; display: flex; flex-direction: column; gap: .55rem; min-height: 11rem; max-height: 22rem; overflow-y: auto; }
+.chat__msg {
+  max-width: 82%; padding: .65rem .95rem; border-radius: 18px; line-height: 1.45; font-size: .98rem;
+  animation: chat-in .22s var(--ease) both;
 }
-.atlas-cta__form { display: grid; gap: .75rem; }
-.atlas-cta__label { font-weight: 600; font-family: var(--font-sans); }
-.atlas-cta__form textarea {
-  width: 100%; padding: .85rem 1rem; border: 1px solid var(--tone-300); border-radius: 8px;
-  background: color-mix(in srgb, var(--bg) 60%, white); color: var(--ink);
-  font: inherit; font-size: 1rem; line-height: 1.5; resize: vertical; min-height: 5.5rem;
+.chat__msg--bot { align-self: flex-start; background: var(--surface); color: var(--ink); border-bottom-left-radius: 6px; }
+.chat__msg--me { align-self: flex-end; background: var(--ink); color: var(--bg); border-bottom-right-radius: 6px; }
+.chat__msg--typing { display: inline-flex; gap: 4px; padding: .8rem .95rem; }
+.chat__msg--typing span { width: 7px; height: 7px; border-radius: 999px; background: var(--muted); animation: chat-dot 1s infinite ease-in-out; }
+.chat__msg--typing span:nth-child(2) { animation-delay: .15s; }
+.chat__msg--typing span:nth-child(3) { animation-delay: .3s; }
+@keyframes chat-in { from { opacity: 0; transform: translateY(6px); } }
+@keyframes chat-dot { 0%, 80%, 100% { opacity: .3; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+
+.chat__chips { display: flex; flex-wrap: wrap; gap: .45rem; padding: 0 1.1rem .9rem; }
+.chat__chip {
+  min-height: 2.5rem; padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--tone-300);
+  background: transparent; color: var(--link); font: 500 var(--text-sm)/1.3 var(--font-sans); cursor: pointer; text-align: left;
 }
-.atlas-cta__form textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
-.atlas-cta__ideas { display: flex; flex-wrap: wrap; gap: .5rem; }
-.atlas-cta__idea {
-  min-height: 2.5rem; padding: .4rem .9rem; border-radius: 999px; border: 1px solid var(--rule);
-  background: var(--bg); color: var(--ink); font: 500 var(--text-sm)/1.3 var(--font-sans); cursor: pointer; text-align: left;
+.chat__chip:hover { background: var(--surface); }
+
+.chat__bar { display: flex; align-items: flex-end; gap: .5rem; padding: .7rem .8rem; border-top: 1px solid var(--rule); background: var(--bg); }
+.chat__bar textarea {
+  flex: 1; resize: none; min-height: 2.75rem; max-height: 140px; padding: .7rem 1rem; border-radius: 22px;
+  border: 1px solid var(--tone-300); background: color-mix(in srgb, var(--bg) 40%, white); color: var(--ink);
+  font: inherit; font-size: 1rem; line-height: 1.4;
 }
-.atlas-cta__idea:hover { background: color-mix(in srgb, var(--bg) 70%, var(--tone-200)); }
-.atlas-cta__go {
-  justify-self: start; display: inline-flex; align-items: center; gap: .5rem;
-  min-height: 2.9rem; padding: .6rem 1.5rem; border: 0; border-radius: 999px;
-  background: var(--ink); color: var(--bg); font: 600 1rem/1 var(--font-sans); cursor: pointer;
+.chat__bar textarea:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.chat__send {
+  flex: none; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; border: 0;
+  background: var(--ink); color: var(--bg); cursor: pointer;
 }
-.atlas-cta__go:hover { background: var(--link-hover); }
-.atlas-cta__go .icon { width: 1em; height: 1em; transition: transform .2s var(--ease); }
-.atlas-cta__go:hover .icon { transform: translateX(3px); }
-@media (prefers-reduced-motion: reduce) { .atlas-cta__go .icon, .atlas-cta__go:hover .icon { transition: none; transform: none; } }
-.atlas-cta__install { font-family: var(--font-sans); font-size: var(--text-sm); color: var(--muted); max-width: 46rem; line-height: 1.5; }
+.chat__send:hover { background: var(--link-hover); }
+.chat__send .icon { width: 1.15rem; height: 1.15rem; transform: rotate(-90deg); }
+@media (prefers-reduced-motion: reduce) { .chat__msg, .chat__msg--typing span { animation: none; } }
