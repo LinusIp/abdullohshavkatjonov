@@ -1594,17 +1594,13 @@ html:not(.js) .motion-toggle, html:not(.js) .site-footer__sep { display: none; }
 .chat { width: 100%; max-width: none; margin-top: 0; }
 .chat__frame { height: min(640px, 78vh); }
 
-/* ---------- Projects: cards lift; covers without a picture get a tonal ground ---------- */
+/* ---------- Projects: cards lift; covers without a picture are one flat tone ---------- */
 
 .project { transition: transform .25s var(--ease), box-shadow .25s var(--ease), background-color .25s var(--ease), border-color .25s var(--ease); }
 .project:hover { transform: translateY(-2px); box-shadow: 0 16px 32px -24px var(--shadow); }
 .project:hover .project__cover img { transform: scale(1.03); }
-.project__cover--empty {
-  background:
-    radial-gradient(120% 90% at 20% 10%, var(--tone-50), transparent 60%),
-    linear-gradient(135deg, var(--tone-100), var(--tone-200));
-}
-.project__cover--empty span { color: var(--link); opacity: .55; }
+.project__cover--empty { background: var(--tone-100); }
+.project__cover--empty span { color: var(--link); opacity: .7; }
 
 /* ---------- Home gallery: the latest photo large, eight around it ---------- */
 
