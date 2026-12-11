@@ -5,17 +5,45 @@ layout: default
 {%- if bio.photo contains "://" -%}{%- assign _photo = bio.photo -%}{%- else -%}{%- assign _photo = bio.photo | relative_url -%}{%- endif -%}
 {%- comment -%}The motion host: assets/js/seasons-motion.js draws its canvas behind
   the bio and the year line. Without JavaScript nothing here changes.{%- endcomment %}
+{%- assign _all_photos = site.gallery | sort: "date" | reverse -%}
+{%- comment -%}The hero's pictures: the three latest gallery entries that have a photo (a video's own poster counts).{%- endcomment -%}
+{%- assign _hero_shots = "" | split: "" -%}
+{%- for ph in _all_photos -%}
+  {%- if ph.image and ph.image != "" and _hero_shots.size < 3 -%}{%- assign _hero_shots = _hero_shots | push: ph -%}{%- endif -%}
+{%- endfor -%}
 <div class="hero" data-season-motion>
-<section class="wrap bio" aria-labelledby="bio-name">
-  {%- if bio.photo %}
-  <figure class="bio__photo">
-    <img src="{{ _photo }}" alt="Avatar of {{ bio.name }}" width="128" height="128" decoding="async" fetchpriority="high">
-  </figure>
-  {%- endif %}
+<section class="wrap bio bio--split" aria-labelledby="bio-name">
   <div class="bio__text" data-motion-avoid>
-    <h1 class="bio__name" id="bio-name">{{ bio.name }}</h1>
-    <p class="bio__tagline">{{ bio.tagline }}</p>
-    <p class="bio__intro">{{ bio.intro }}</p>
+    {%- if bio.photo %}
+    <figure class="bio__photo" data-enter>
+      <img src="{{ _photo }}" alt="Avatar of {{ bio.name }}" width="128" height="128" decoding="async" fetchpriority="high">
+    </figure>
+    {%- endif %}
+    <h1 class="bio__name" id="bio-name" data-enter>{{ bio.name }}</h1>
+    <p class="bio__tagline" data-enter>{{ bio.tagline }}</p>
+    <p class="bio__intro" data-enter>{{ bio.intro }}</p>
+    <div class="bio__actions" data-enter>
+      <a class="btn btn--primary" href="#own-atlas">Build your own Atlas{% include icon.html name="arrow-right" %}</a>
+      <a class="btn btn--quiet" href="{{ '/projects/' | relative_url }}">See my projects</a>
+    </div>
+    <ul class="bio__links" aria-label="Elsewhere" data-enter>
+      {%- for link in bio.links %}
+      <li><a href="{{ link.url }}" rel="me noopener" target="_blank">{% include link-icon.html url=link.url %}{{ link.label }}</a></li>
+      {%- endfor %}
+    </ul>
+  </div>
+  <div class="bio__side" data-enter>
+  {%- if _hero_shots.size == 3 %}
+  {%- comment -%}The latest days from the photo log, each opening the gallery.{%- endcomment %}
+  <div class="bio__shots">
+    {%- for ph in _hero_shots %}
+    {%- if ph.image contains "://" -%}{%- assign _hs = ph.image -%}{%- else -%}{%- assign _hs = ph.image | relative_url -%}{%- endif %}
+    <a class="bio__shot bio__shot--{{ forloop.index }}" href="{{ '/gallery/' | relative_url }}">
+      <img src="{{ _hs }}" alt="{% if ph.caption and ph.caption != '' %}{{ ph.caption | escape }}{% else %}Photo from {{ ph.date | date: '%d %b %Y' }}{% endif %}" width="600" height="600" decoding="async"{% if forloop.first %} fetchpriority="high"{% else %} loading="lazy"{% endif %}>
+    </a>
+    {%- endfor %}
+  </div>
+  {%- endif %}
     {%- if bio.facts and bio.facts.size > 0 %}
     <dl class="facts">
       {%- for fact in bio.facts %}
@@ -23,11 +51,6 @@ layout: default
       {%- endfor %}
     </dl>
     {%- endif %}
-    <ul class="bio__links" aria-label="Elsewhere">
-      {%- for link in bio.links %}
-      <li><a href="{{ link.url }}" rel="me noopener" target="_blank">{% include link-icon.html url=link.url %}{{ link.label }}</a></li>
-      {%- endfor %}
-    </ul>
   </div>
 </section>
 
@@ -44,21 +67,30 @@ layout: default
     <h2 class="section-title" id="own-atlas">Build your own Atlas</h2>
     <a class="section-more" href="/atlas/">Open Atlas{% include icon.html name="arrow-right" %}</a>
   </div>
-  <p class="atlas-cta__lead">Atlas is the five-year plan I follow every day. Talk to its assistant: tell it what you want to become, and it builds a version of Atlas made for you. No account needed to start.</p>
-  {%- comment -%}The real assistant (Gemini, through the Atlas API), from the Atlas app at /atlas/, embedded: what a
-    visitor builds here is already in their Atlas, and after applying a plan it offers signing in to keep it.{%- endcomment %}
-  <div class="chat">
-    <div class="chat__top">
-      <img class="chat__avatar" src="/atlas/brand/atlas-icon-light-192.png" alt="" width="40" height="40" loading="lazy">
-      <div>
-        <p class="chat__name">Atlas assistant</p>
-        <p class="chat__status"><span class="chat__dot" aria-hidden="true"></span>Online · builds your plan with you</p>
-      </div>
-      <a class="chat__open" href="/atlas/#/assistant" title="Open in Atlas">Full screen{% include icon.html name="arrow-right" %}</a>
+  <div class="atlas-cta__grid">
+    <div class="atlas-cta__text">
+      <p class="atlas-cta__lead">Atlas is the five-year plan I follow every day. Its assistant builds one for you: your goal, your hours, your courses.</p>
+      <ol class="atlas-steps">
+        <li><span class="atlas-steps__n meta">01</span><div><strong>Say what you want to become</strong><p>A game developer in two years, a data analyst by next summer: any goal, any span.</p></div></li>
+        <li><span class="atlas-steps__n meta">02</span><div><strong>It builds the whole plan</strong><p>Daily lanes that fit your hours, phases with dates, real courses from the Library.</p></div></li>
+        <li><span class="atlas-steps__n meta">03</span><div><strong>Apply it and keep it</strong><p>Nothing changes until you tap Apply. Sign in to keep your plan on every device.</p></div></li>
+      </ol>
+      <p class="atlas-cta__install meta">Free. On a phone, add Atlas to your home screen and it works like an app, offline too.</p>
     </div>
-    <iframe class="chat__frame" src="/atlas/#/assistant" title="Atlas assistant" loading="lazy" allow="clipboard-write"></iframe>
+    {%- comment -%}The real assistant (Gemini, through the Atlas API), from the Atlas app at /atlas/, embedded: what a
+      visitor builds here is already in their Atlas, and after applying a plan it offers signing in to keep it.{%- endcomment %}
+    <div class="chat">
+      <div class="chat__top">
+        <img class="chat__avatar" src="/atlas/brand/atlas-icon-light-192.png" alt="" width="40" height="40" loading="lazy">
+        <div>
+          <p class="chat__name">Atlas assistant</p>
+          <p class="chat__status"><span class="chat__dot" aria-hidden="true"></span>Online · builds your plan with you</p>
+        </div>
+        <a class="chat__open" href="/atlas/#/assistant">Full screen{% include icon.html name="arrow-right" %}</a>
+      </div>
+      <iframe class="chat__frame" src="/atlas/#/assistant" title="Atlas assistant" loading="lazy" allow="clipboard-write"></iframe>
+    </div>
   </div>
-  <p class="atlas-cta__install meta">Free; you approve every change. On your phone? Add Atlas to your home screen and it works like an app, offline too (Android: Install; iPhone: Share, then “Add to Home Screen”).</p>
 </section>
 
 <section class="wrap section" aria-labelledby="writing">
@@ -100,8 +132,8 @@ layout: default
     <h2 class="section-title" id="gallery">Gallery</h2>
     <a class="section-more" href="{{ '/gallery/' | relative_url }}">Everything{% include icon.html name="arrow-right" %}</a>
   </div>
-  <ul class="photo-grid" data-gallery>
-    {%- for photo in _photos limit: 8 %}
+  <ul class="photo-grid photo-grid--mosaic" data-gallery>
+    {%- for photo in _photos limit: 9 %}
     {% include gallery-item.html photo=photo %}
     {%- endfor %}
   </ul>
