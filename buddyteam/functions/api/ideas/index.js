@@ -1,5 +1,6 @@
 import { currentUser, fail, json, sameOrigin } from '../_lib.js';
 
+export const STATUSES = ['draft', 'pending', 'review', 'merged'];
 const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 const MAX_IMAGES = 6;
 const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
@@ -8,7 +9,7 @@ const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 export async function onRequestGet({ request, env }) {
   if (!(await currentUser(request, env))) return fail(401, 'Not signed in.');
   const [ideas, images] = await env.BUDDY_DB.batch([
-    env.BUDDY_DB.prepare('SELECT id, author, lane, parent, title, body, created_at FROM ideas ORDER BY created_at, id'),
+    env.BUDDY_DB.prepare('SELECT id, author, lane, status, parent, title, body, created_at FROM ideas ORDER BY created_at, id'),
     env.BUDDY_DB.prepare('SELECT key, idea FROM images ORDER BY idea, position'),
   ]);
   const byIdea = new Map();
@@ -28,11 +29,12 @@ export async function onRequestPost({ request, env }) {
   try { form = await request.formData(); } catch { return fail(400, 'Send the idea as a form.'); }
   const title = String(form.get('title') || '').trim();
   const body = String(form.get('body') || '').trim();
-  const lane = String(form.get('lane') || me);
+  const status = String(form.get('status') || 'draft');
+  if (!STATUSES.includes(status)) return fail(400, 'Status must be Draft, Pending, Review or Merged.');
+  const lane = status === 'merged' ? 'main' : me;
   const parent = String(form.get('parent') || '') || null;
   if (!title || title.length > 120) return fail(400, 'Give the idea a title of up to 120 characters.');
   if (body.length > 10000) return fail(400, 'Keep the text under 10,000 characters.');
-  if (lane !== 'main' && lane !== me) return fail(400, 'Post on Main or on your own branch.');
   if (parent && !(await env.BUDDY_DB.prepare('SELECT id FROM ideas WHERE id = ?').bind(parent).first())) return fail(400, 'The idea you branched from no longer exists.');
 
   const files = form.getAll('images').filter((f) => typeof f === 'object' && f.size > 0);
@@ -51,8 +53,8 @@ export async function onRequestPost({ request, env }) {
     keys.push({ key, mime: f.type, position: i });
   }
   await env.BUDDY_DB.batch([
-    env.BUDDY_DB.prepare('INSERT INTO ideas (id, author, lane, parent, title, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(id, me, lane, parent, title, body, now),
+    env.BUDDY_DB.prepare('INSERT INTO ideas (id, author, lane, status, parent, title, body, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(id, me, lane, status, parent, title, body, now),
     ...keys.map((k) => env.BUDDY_DB.prepare('INSERT INTO images (key, idea, mime, position) VALUES (?, ?, ?, ?)').bind(k.key, id, k.mime, k.position)),
   ]);
-  return json({ id, author: me, lane, parent, title, body, created_at: now, images: keys.map((k) => k.key) }, 201);
+  return json({ id, author: me, lane, status, parent, title, body, created_at: now, images: keys.map((k) => k.key) }, 201);
 }

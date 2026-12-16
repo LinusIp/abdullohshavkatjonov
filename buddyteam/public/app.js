@@ -76,46 +76,56 @@ $('sign-out').addEventListener('click', async () => {
 
 /* ---------------- Tree ---------------- */
 
-const MAIN_COLOR = '#3f3f3a';
 const pad2 = (n) => String(n).padStart(2, '0');
-const firstLine = (text) => (text || '').split('\n').find((l) => l.trim()) || '';
+const STATUS = {
+  draft: { label: 'Draft', icon: 'M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5' },
+  pending: { label: 'Pending', icon: 'M12 7v5l3 2M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z' },
+  review: { label: 'Review', icon: 'M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6S2 12 2 12zM12 9.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z' },
+  merged: { label: 'Merged', icon: 'M5 12.5l4.5 4.5L19 7.5' },
+};
+const icon = (d, cls = 'ico') => el('svg:svg', { class: cls, viewBox: '0 0 24 24', 'aria-hidden': 'true' }, el('svg:path', { d }));
+const statusPill = (status) => el('span', { class: 'status status--' + status }, icon(STATUS[status].icon), STATUS[status].label);
+const MERGE_ICON = 'M7 4v16M7 8c0 5 10 3 10 9M17 4v3';
+const BULB_ICON = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z';
 
 function renderLegend() {
-  const chip = (name, label, color) => el('button', {
-    type: 'button', class: 'chip', 'aria-pressed': String(state.filter === name), style: color ? '--c:' + color : undefined,
-    onclick: () => { state.filter = state.filter === name ? null : name; render(); },
+  const chip = (key, label, color) => el('button', {
+    type: 'button', class: 'chip', 'aria-pressed': String(state.filter === key), style: color ? '--c:' + color : undefined,
+    onclick: () => { state.filter = state.filter === key ? null : key; render(); },
   }, color ? el('span', { class: 'dot' }) : null, label);
-  $('legend').replaceChildren(chip(null, 'Everyone'), ...state.users.map((u) => chip(u.name, u.display, u.color)), chip('main', 'Main only', MAIN_COLOR));
+  $('legend').replaceChildren(chip(null, 'Everyone'), ...state.users.map((u) => chip(u.name, u.display, u.color)), chip('merged', 'Merged only', '#16a34a'));
+  $('avatars').replaceChildren(...state.users.map((u) => el('span', { class: 'avatar', style: '--c:' + u.color, title: u.display }, u.display[0])));
 }
 
 function renderTree() {
   const numbered = state.ideas.map((idea, i) => ({ idea, n: i + 1 }));
   const numberOf = new Map(numbered.map(({ idea, n }) => [idea.id, n]));
-  const shown = numbered.filter(({ idea }) => !state.filter || (state.filter === 'main' ? idea.lane === 'main' : idea.author === state.filter));
+  const shown = numbered.filter(({ idea }) => !state.filter || (state.filter === 'merged' ? idea.status === 'merged' : idea.author === state.filter));
   const rows = shown.map(({ idea, n }, i) => {
     const u = user(idea.author);
-    const onMain = idea.lane === 'main';
-    const color = onMain ? MAIN_COLOR : u.color;
-    const icon = idea.images.length
-      ? el('img', { src: '/api/img/' + idea.images[0], alt: '', loading: 'lazy' })
-      : el('span', { class: 'card__initial', 'aria-hidden': 'true' }, u.display[0]);
-    const meta = [u.display, fmtDay(idea.created_at)];
-    if (idea.parent && numberOf.has(idea.parent)) meta.push('builds on ' + pad2(numberOf.get(idea.parent)));
-    if (idea.images.length > 1) meta.push(idea.images.length + ' images');
-    return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + (idea.id === state.newId ? ' is-new' : ''), style: '--c:' + color },
+    const merged = idea.status === 'merged';
+    const by = ['By ' + u.display, fmtDay(idea.created_at)];
+    if (idea.parent && numberOf.has(idea.parent)) by.push('builds on ' + pad2(numberOf.get(idea.parent)));
+    const thumbs = idea.images.slice(0, 3).map((key) => el('img', { src: '/api/img/' + key, alt: '', loading: 'lazy' }));
+    if (idea.images.length > 3) thumbs.push(el('span', { class: 'thumbs__more' }, '+' + (idea.images.length - 3)));
+    return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + (merged ? ' is-merged' : '') + (idea.id === state.newId ? ' is-new' : ''), style: '--c:' + u.color },
       el('div', { class: 'slot' },
-        el('svg:svg', { class: 'branch', viewBox: '0 0 64 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
-          el('svg:path', { d: 'M0 0 C0 38, 22 50, 64 50', 'vector-effect': 'non-scaling-stroke' })),
-        el('button', { type: 'button', class: 'card', onclick: () => openDetail(idea.id), 'aria-label': pad2(n) + ': ' + idea.title + ', by ' + u.display },
-          el('span', { class: 'card__icon' }, icon, el('span', { class: 'card__num' }, pad2(n))),
-          el('span', { class: 'card__text' },
-            el('span', { class: 'card__title' }, onMain ? el('span', { class: 'pill pill--main' }, 'Main') : null, idea.title),
-            firstLine(idea.body) ? el('span', { class: 'card__line' }, firstLine(idea.body)) : null,
-            el('span', { class: 'card__meta' }, meta.join(' · '))))));
+        el('span', { class: 'conn', 'aria-hidden': 'true' },
+          el('svg:svg', { class: 'conn__line', viewBox: '0 0 56 40' }, el('svg:path', { d: 'M0 0 Q0 20 20 20 L56 20' })),
+          merged ? el('span', { class: 'conn__node' }, icon(MERGE_ICON)) : null,
+          merged ? el('span', { class: 'conn__label' }, 'Merged') : el('span', { class: 'conn__end' })),
+        el('article', { class: 'card' },
+          el('span', { class: 'card__icon', 'aria-hidden': 'true' }, icon(BULB_ICON), el('span', { class: 'card__num' }, pad2(n))),
+          el('div', { class: 'card__body' },
+            el('div', { class: 'card__top' },
+              el('h3', { class: 'card__title' }, el('button', { type: 'button', class: 'card__open', onclick: () => openDetail(idea.id) }, idea.title)),
+              statusPill(idea.status)),
+            el('p', { class: 'card__by' }, by.join(' • ')),
+            el('div', { class: 'card__foot' },
+              thumbs.length ? el('div', { class: 'thumbs' }, thumbs) : el('span', { class: 'card__line' }, (idea.body || '').split('\n')[0]),
+              el('button', { type: 'button', class: 'card__menu', 'aria-label': 'More for ' + idea.title, onclick: () => openDetail(idea.id) }, '⋮'))))));
   });
-  $('tree').replaceChildren(el('li', { class: 'tree__start', 'aria-hidden': 'true' }, el('span', {}, 'Main')), ...rows);
-  $('empty').hidden = state.ideas.length > 0;
-  $('tree').hidden = state.ideas.length === 0;
+  $('tree').replaceChildren(...rows);
 }
 
 function render() {
@@ -139,7 +149,16 @@ function openDetail(id) {
   current = idea;
   const u = user(idea.author);
   $('detail-meta').replaceChildren(el('span', { class: 'tag', style: '--c:' + u.color }, el('span', { class: 'dot' }), u.display),
-    el('span', {}, fmtFull(idea.created_at)), el('span', { class: 'pill' + (idea.lane === 'main' ? ' pill--main' : '') }, idea.lane === 'main' ? 'Main' : u.display + "'s branch"));
+    el('span', {}, fmtFull(idea.created_at)));
+  $('detail-status').replaceChildren(...Object.keys(STATUS).map((key) => el('button', {
+    type: 'button', role: 'radio', class: 'statusbar__opt status--' + key, 'aria-checked': String(idea.status === key),
+    onclick: async () => {
+      if (idea.status === key) return;
+      await api('/api/ideas/' + idea.id, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: key }) });
+      await load();
+      openDetail(idea.id);
+    },
+  }, icon(STATUS[key].icon), STATUS[key].label)));
   $('detail-title').textContent = idea.title;
   $('detail-body').textContent = idea.body || '';
   $('detail-body').hidden = !idea.body;
@@ -173,8 +192,7 @@ function openCompose(parentId = '') {
   state.files = [];
   renderPreviews();
   $('compose-error').hidden = true;
-  const me = user(state.me);
-  $('compose-lane').replaceChildren(el('option', { value: state.me }, 'My branch (' + me.display + ')'), el('option', { value: 'main' }, 'Main (agreed by the team)'));
+  $('compose-status').value = 'draft';
   $('compose-parent').replaceChildren(el('option', { value: '' }, 'Nothing, a new idea'),
     ...state.ideas.map((i, n) => el('option', { value: i.id }, pad2(n + 1) + ' · ' + clip(i.title, 44) + ' · ' + user(i.author).display)).reverse());
   $('compose-parent').value = parentId;
@@ -216,7 +234,7 @@ $('compose-form').addEventListener('submit', async (e) => {
   const data = new FormData();
   data.set('title', form.elements.title.value);
   data.set('body', form.elements.body.value);
-  data.set('lane', form.elements.lane.value);
+  data.set('status', form.elements.status.value);
   data.set('parent', form.elements.parent.value);
   for (const f of state.files) data.append('images', f, f.name || 'screenshot.png');
   const btn = $('compose-submit');
@@ -237,6 +255,7 @@ $('compose-form').addEventListener('submit', async (e) => {
 });
 
 $('new-idea').addEventListener('click', () => openCompose());
+$('add-branch').addEventListener('click', () => openCompose());
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }

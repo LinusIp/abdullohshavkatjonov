@@ -34,9 +34,16 @@
 
     <main class="tree-wrap">
       <div class="legend" id="legend" role="group" aria-label="Show ideas from"></div>
-      <p class="hint">The line down the middle is <b>Main</b>, our timeline from first idea to newest. Each idea branches off it in its author's colour.</p>
-      <ol class="tree" id="tree" aria-label="Ideas, oldest first"></ol>
-      <p class="empty" id="empty" hidden>No ideas yet. Press <b>+ New idea</b> to post the first one.</p>
+      <section class="maincard" aria-labelledby="main-title">
+        <span class="maincard__icon" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.2"/><circle cx="6" cy="19" r="2.2"/><circle cx="18" cy="8" r="2.2"/><path d="M6 7.2v9.6M18 10.2c0 4-5 3.5-10.6 7"/></svg></span>
+        <div class="maincard__text">
+          <h2 id="main-title">Main Branch <span class="status status--active">Active</span></h2>
+          <p>Ideas the team has agreed on and merged</p>
+        </div>
+        <div class="avatars" id="avatars"></div>
+      </section>
+      <ol class="tree" id="tree" aria-label="Idea branches, oldest first"></ol>
+      <div class="addwrap"><button class="addbtn" type="button" id="add-branch">+ Add Idea Branch</button></div>
     </main>
   </div>
 
@@ -48,6 +55,7 @@
       </div>
       <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">✕</button>
     </div>
+    <div class="statusbar" id="detail-status" role="radiogroup" aria-label="Status"></div>
     <p class="detail__parent" id="detail-parent" hidden></p>
     <p class="detail__body" id="detail-body"></p>
     <div class="gallery" id="detail-images"></div>
@@ -81,8 +89,13 @@
       </div>
       <div class="row">
         <label class="field">
-          <span class="field__label">Post on</span>
-          <select name="lane" id="compose-lane"></select>
+          <span class="field__label">Status</span>
+          <select name="status" id="compose-status">
+            <option value="draft">Draft</option>
+            <option value="pending">Pending</option>
+            <option value="review">Review</option>
+            <option value="merged">Merged into Main</option>
+          </select>
         </label>
         <label class="field">
           <span class="field__label">Builds on</span>

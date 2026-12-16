@@ -10,7 +10,8 @@ CREATE TABLE IF NOT EXISTS users (
 CREATE TABLE IF NOT EXISTS ideas (
   id TEXT PRIMARY KEY,
   author TEXT NOT NULL REFERENCES users(name),
-  lane TEXT NOT NULL,             -- 'main' or the author's own name
+  lane TEXT NOT NULL,             -- 'main' once merged, else the author's own name
+  status TEXT NOT NULL DEFAULT 'draft', -- draft, pending, review or merged
   parent TEXT REFERENCES ideas(id) ON DELETE SET NULL,
   title TEXT NOT NULL,
   body TEXT NOT NULL DEFAULT '',
