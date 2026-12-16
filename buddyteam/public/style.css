@@ -171,6 +171,7 @@ textarea { resize: vertical; }
 .statusbar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.25rem 0 0.75rem; }
 .statusbar__opt { display: inline-flex; align-items: center; gap: 0.35rem; border: 1.5px solid transparent; border-radius: 999px; padding: 0.3rem 0.75rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; opacity: 0.55; }
 .statusbar__opt[aria-checked="true"] { opacity: 1; border-color: currentColor; }
+.statusbar__opt:disabled { opacity: 0.25; cursor: not-allowed; }
 
 @media (max-width: 760px) {
   /* Phones keep Main in the middle, with branches on both sides, in a compact form */

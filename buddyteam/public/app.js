@@ -169,10 +169,10 @@ function renderTree() {
   $('tree').replaceChildren(...rows);
   const owner = state.me === BRANCH_OWNER;
   const hint = $('member-hint');
-  hint.hidden = owner && state.ideas.length > 0;
-  hint.textContent = topics().length === 0
-    ? (owner ? 'Post an idea straight on Main with + New idea, or group ideas under a big branch with + Add Big Branch.' : 'Abdulloh has not created a big branch yet. Your ideas go inside one once it exists.')
-    : 'Add your idea inside a big branch with its + Add idea button.';
+  hint.hidden = state.ideas.length > 0;
+  hint.textContent = owner
+    ? 'Post an idea straight on Main with + New idea, or group ideas under a big branch with + Add Big Branch.'
+    : 'Post an idea with + New idea, straight on Main or inside a big branch. Abdulloh merges ideas.';
 }
 
 function render() {
@@ -200,8 +200,12 @@ function openDetail(id) {
   const isTopic = idea.kind === 'topic';
   $('detail-status').hidden = isTopic;
   $('detail-branch').textContent = isTopic ? 'Add an idea here' : 'Build on this idea';
+  // Only Abdulloh merges or un-merges; the server checks it too.
+  const locked = state.me !== BRANCH_OWNER && idea.status === 'merged';
   $('detail-status').replaceChildren(...Object.keys(STATUS).map((key) => el('button', {
     type: 'button', role: 'radio', class: 'statusbar__opt status--' + key, 'aria-checked': String(idea.status === key),
+    disabled: (locked || (key === 'merged' && state.me !== BRANCH_OWNER)) && idea.status !== key,
+    title: key === 'merged' && state.me !== BRANCH_OWNER ? 'Only Abdulloh merges ideas' : undefined,
     onclick: async () => {
       if (idea.status === key) return;
       await api('/api/ideas/' + idea.id, { method: 'PATCH', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ status: key }) });
@@ -267,10 +271,9 @@ function openCompose({ kind = 'idea', branch = '', parent = '' } = {}) {
   $('compose-title').textContent = isTopic ? 'New big branch' : parent ? 'Build on an idea' : 'New idea';
   $('compose-submit').textContent = isTopic ? 'Create branch' : 'Post idea';
   if (!isTopic) {
-    const owner = state.me === BRANCH_OWNER;
-    if (!topics().length && !owner) { alert('Abdulloh has not created a big branch yet.'); return; }
-    $('compose-branch').replaceChildren(...(owner ? [el('option', { value: 'main' }, 'Main (straight on the main line)')] : []), ...topics().map((t) => el('option', { value: t.id }, t.title)));
-    $('compose-branch').value = branch || (owner ? 'main' : topics()[topics().length - 1].id);
+    $('compose-branch').replaceChildren(el('option', { value: 'main' }, 'Main (straight on the main line)'), ...topics().map((t) => el('option', { value: t.id }, t.title)));
+    $('compose-branch').value = branch || 'main';
+    $('compose-status').querySelector('option[value="merged"]').hidden = state.me !== BRANCH_OWNER;
     fillParents($('compose-branch').value, parent);
     $('compose-status').value = 'draft';
   }
