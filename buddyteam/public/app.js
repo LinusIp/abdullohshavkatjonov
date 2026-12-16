@@ -109,7 +109,7 @@ const BRANCH_ICON = 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-
 /** Mirrors the server: your own ideas; Abdulloh can delete any idea and any big branch. */
 const canDelete = (idea) => state.me === BRANCH_OWNER || (idea.kind !== 'topic' && idea.author === state.me);
 const topics = () => state.ideas.filter((i) => i.kind === 'topic');
-const ideasIn = (topicId) => state.ideas.filter((i) => i.kind === 'idea' && i.branch === topicId);
+const ideasIn = (topicId) => state.ideas.filter((i) => i.kind === 'idea' && (topicId === 'main' ? !i.branch : i.branch === topicId));
 const topicColor = (topicId) => TOPIC_COLORS[Math.max(0, topics().findIndex((t) => t.id === topicId)) % TOPIC_COLORS.length];
 
 function ideaCard(idea, n, numberOf) {
@@ -140,7 +140,15 @@ function renderTree() {
   const allIdeas = state.ideas.filter((i) => i.kind === 'idea');
   const numberOf = new Map(allIdeas.map((idea, i) => [idea.id, i + 1]));
   const keep = (idea) => !state.filter || (state.filter === 'merged' ? idea.status === 'merged' : idea.author === state.filter);
-  const rows = topics().map((topic, i) => {
+  const top = state.ideas.filter((x) => x.kind === 'topic' || (x.kind === 'idea' && !x.branch && keep(x)));
+  const rows = top.map((topic, i) => {
+    if (topic.kind === 'idea') {
+      // An idea straight on Main hangs off the trunk on its own.
+      return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + ' twig--solo', style: '--t:#94a3b8' },
+        el('div', { class: 'slot' },
+          el('span', { class: 'conn', 'aria-hidden': 'true' }, el('svg:svg', { class: 'conn__line', viewBox: '0 0 56 40' }, el('svg:path', { d: 'M0 0 Q0 20 20 20 L56 20' }))),
+          el('ol', { class: 'leaves leaves--solo' }, ideaCard(topic, numberOf.get(topic.id), numberOf))));
+    }
     const color = topicColor(topic.id);
     const inside = ideasIn(topic.id);
     const shown = inside.filter(keep);
@@ -161,9 +169,9 @@ function renderTree() {
   $('tree').replaceChildren(...rows);
   const owner = state.me === BRANCH_OWNER;
   const hint = $('member-hint');
-  hint.hidden = owner && topics().length > 0;
+  hint.hidden = owner && state.ideas.length > 0;
   hint.textContent = topics().length === 0
-    ? (owner ? 'Start with a big branch, such as Business or Product: press + Add Big Branch below.' : 'Abdulloh has not created a big branch yet. Your ideas go inside one once it exists.')
+    ? (owner ? 'Post an idea straight on Main with + New idea, or group ideas under a big branch with + Add Big Branch.' : 'Abdulloh has not created a big branch yet. Your ideas go inside one once it exists.')
     : 'Add your idea inside a big branch with its + Add idea button.';
 }
 
@@ -220,7 +228,7 @@ function openImage(key) {
 
 $('detail-branch').addEventListener('click', () => {
   $('detail').close();
-  openCompose(current.kind === 'topic' ? { branch: current.id } : { branch: current.branch, parent: current.id });
+  openCompose(current.kind === 'topic' ? { branch: current.id } : { branch: current.branch || 'main', parent: current.id });
 });
 async function deleteIdea(idea) {
   const inside = idea.kind === 'topic' ? ideasIn(idea.id).length : 0;
@@ -259,9 +267,10 @@ function openCompose({ kind = 'idea', branch = '', parent = '' } = {}) {
   $('compose-title').textContent = isTopic ? 'New big branch' : parent ? 'Build on an idea' : 'New idea';
   $('compose-submit').textContent = isTopic ? 'Create branch' : 'Post idea';
   if (!isTopic) {
-    if (!topics().length) { alert(state.me === BRANCH_OWNER ? 'Create a big branch first.' : 'Abdulloh has not created a big branch yet.'); return; }
-    $('compose-branch').replaceChildren(...topics().map((t) => el('option', { value: t.id }, t.title)));
-    $('compose-branch').value = branch || topics()[topics().length - 1].id;
+    const owner = state.me === BRANCH_OWNER;
+    if (!topics().length && !owner) { alert('Abdulloh has not created a big branch yet.'); return; }
+    $('compose-branch').replaceChildren(...(owner ? [el('option', { value: 'main' }, 'Main (straight on the main line)')] : []), ...topics().map((t) => el('option', { value: t.id }, t.title)));
+    $('compose-branch').value = branch || (owner ? 'main' : topics()[topics().length - 1].id);
     fillParents($('compose-branch').value, parent);
     $('compose-status').value = 'draft';
   }

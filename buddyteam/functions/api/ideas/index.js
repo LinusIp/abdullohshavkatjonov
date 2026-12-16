@@ -45,12 +45,15 @@ export async function onRequestPost({ request, env }) {
     if (me !== BRANCH_OWNER) return fail(403, 'Only Abdulloh can create a big branch.');
   } else {
     branch = String(form.get('branch') || '');
-    const topic = branch && (await env.BUDDY_DB.prepare("SELECT id FROM ideas WHERE id = ? AND kind = 'topic'").bind(branch).first());
-    if (!topic) return fail(400, 'Pick one of the big branches for your idea.');
+    if (branch === 'main' || branch === '') {
+      // Straight on Main: Abdulloh only. Everyone else posts inside a big branch.
+      if (me !== BRANCH_OWNER) return fail(403, 'Only Abdulloh can post straight on Main. Pick one of the big branches.');
+      branch = null;
+    } else if (!(await env.BUDDY_DB.prepare("SELECT id FROM ideas WHERE id = ? AND kind = 'topic'").bind(branch).first())) return fail(400, 'Pick one of the big branches for your idea.');
     status = String(form.get('status') || 'draft');
     if (!STATUSES.includes(status)) return fail(400, 'Status must be Draft, Pending, Review or Merged.');
     parent = String(form.get('parent') || '') || null;
-    if (parent && !(await env.BUDDY_DB.prepare("SELECT id FROM ideas WHERE id = ? AND kind = 'idea' AND branch = ?").bind(parent, branch).first())) return fail(400, 'An idea can only build on an idea in the same branch.');
+    if (parent && !(await env.BUDDY_DB.prepare("SELECT id FROM ideas WHERE id = ? AND kind = 'idea' AND branch IS ?").bind(parent, branch).first())) return fail(400, 'An idea can only build on an idea in the same branch.');
   }
   const lane = status === 'merged' ? 'main' : me;
 

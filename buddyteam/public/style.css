@@ -130,6 +130,12 @@ textarea { resize: vertical; }
 .twig--left .leaf__node .ico { transform: scaleX(-1); }
 .is-merged .leaf__conn path { stroke: #22c55e; }
 .leaf .card { flex: 1; }
+/* An idea straight on Main: no sub-line, the trunk connector meets the card itself */
+.leaves--solo { padding: 0 !important; flex: 1; min-width: 0; max-width: 440px; }
+.leaves--solo::before, .leaves--solo .leaf__conn { display: none; }
+.twig--left .leaves--solo { margin-left: auto; }
+.twig--solo .conn { margin-top: 30px; }
+.twig--solo:has(.is-merged) .conn__line path { stroke: #22c55e; }
 .twig.is-new .tcard, .leaf.is-new .card { animation: pop 420ms cubic-bezier(.2,.9,.3,1.3); }
 
 .card { position: relative; flex: 1; min-width: 0; max-width: 420px; display: flex; gap: 0.9rem; background: var(--surface); border-radius: 20px; padding: 1rem 1rem 0.85rem; box-shadow: var(--shadow); transition: box-shadow 160ms ease, transform 160ms ease; }
