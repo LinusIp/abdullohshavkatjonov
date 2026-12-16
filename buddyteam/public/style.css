@@ -163,34 +163,39 @@ textarea { resize: vertical; }
 .statusbar__opt[aria-checked="true"] { opacity: 1; border-color: currentColor; }
 
 @media (max-width: 760px) {
-  .tree::before { left: 15px; }
-  .twig { grid-template-columns: 16px minmax(0, 1fr); }
-  .twig .slot, .twig--left .slot { grid-column: 2; flex-direction: row; }
-  .twig--left .conn__line { transform: none; }
-  .conn { width: 30px; }
-  .conn__line path { d: path("M0 0 Q0 20 14 20 L30 20"); }
-  .twig--left .conn__end { left: auto; right: -5px; }
-  .twig--left .conn__node { left: 0; right: auto; transform: translate(-50%, -50%); }
-  .twig--left .conn__label { right: auto; left: 16px; }
-  .twig--left .topic { margin-left: 0; }
-  .twig--left .leaves { padding: 0 0 0 30px; }
-  .twig--left .leaves::before { right: auto; left: 14px; }
-  .twig--left .leaf__conn { right: auto; left: -16px; transform: none; }
-  .twig--left .leaf__node .ico { transform: none; }
-  .tcard { flex-wrap: wrap; }
-  .tcard__body { flex-basis: calc(100% - 50px - 0.9rem); }
-  .tcard__add { margin-left: calc(50px + 0.9rem); }
-  .conn { margin-top: 30px; }
+  /* Phones keep Main in the middle, with branches on both sides, in a compact form */
+  .tree-wrap { padding-left: 0.6rem; padding-right: 0.6rem; }
   .maincard { width: 100%; flex-wrap: wrap; }
   .maincard .avatars { width: 100%; padding-left: calc(52px + 1rem + 8px); }
-  .conn__label { display: none; }
-  .card { padding: 0.85rem 0.85rem 0.75rem; gap: 0.7rem; }
-  .card__icon { width: 42px; height: 42px; }
-  .card__top { flex-direction: column-reverse; align-items: flex-start; gap: 0.3rem; }
-  .thumbs img, .thumbs__more { width: 38px; height: 30px; }
-  .addwrap { justify-content: flex-start; padding-left: 0; }
-  .addwrap::before { left: 16px; }
-  .addbtn { margin-left: 34px; }
+  .conn { width: 18px; margin-top: 24px; }
+  .conn__line path { d: path("M0 0 Q0 20 9 20 L18 20"); }
+  .tcard { flex-direction: column; align-items: flex-start; gap: 0.45rem; padding: 0.7rem; border-radius: 16px; }
+  .tcard__icon { width: 34px; height: 34px; border-radius: 10px; }
+  .tcard__icon .ico { width: 18px; height: 18px; }
+  .tcard__title { font-size: 0.98rem; }
+  .tcard__body { width: 100%; }
+  .tcard__line { white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tcard__add { width: 100%; padding: 0.35rem 0.5rem; }
+  .leaves { padding-left: 16px; gap: 0.45rem; }
+  .leaves::before { left: 6px; }
+  .twig--left .leaves { padding: 0 16px 0 0; }
+  .twig--left .leaves::before { right: 6px; }
+  .leaf__conn { left: -10px; width: 12px; }
+  .twig--left .leaf__conn { right: -10px; }
+  .leaf__node { width: 18px; height: 18px; }
+  .card { flex-direction: column; gap: 0.4rem; padding: 0.6rem; border-radius: 14px; }
+  .card__icon { width: 30px; height: 30px; border-radius: 9px; }
+  .card__icon .ico { width: 16px; height: 16px; }
+  .card__num { font-size: 0.56rem; }
+  .card__top { flex-direction: column-reverse; align-items: flex-start; gap: 0.25rem; }
+  .card__title { font-size: 0.86rem; }
+  .card__by { font-size: 0.72rem; }
+  .card__line { font-size: 0.75rem; }
+  .card__foot { margin-top: 0.2rem; }
+  .thumbs { gap: 0.2rem; }
+  .thumbs img, .thumbs__more { width: 26px; height: 22px; border-radius: 6px; font-size: 0.65rem; }
+  .status { font-size: 0.68rem; padding: 0.12rem 0.45rem; }
+  .card__menu { width: 22px; height: 22px; }
 }
 
 .meta { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; color: var(--muted); font-size: 0.82rem; }
