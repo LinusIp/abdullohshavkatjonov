@@ -62,7 +62,7 @@ $('login-form').addEventListener('submit', async (e) => {
   err.hidden = true;
   if (!chosen) { err.textContent = 'Pick your name first.'; err.hidden = false; return; }
   try {
-    await api('/buddy/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: chosen, password: $('login-password').value }) });
+    await api('/api/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name: chosen, password: $('login-password').value }) });
     $('login-password').value = '';
     await start();
   } catch (ex) {
@@ -72,7 +72,7 @@ $('login-form').addEventListener('submit', async (e) => {
 });
 
 $('sign-out').addEventListener('click', async () => {
-  await api('/buddy/api/login', { method: 'DELETE' }).catch(() => {});
+  await api('/api/login', { method: 'DELETE' }).catch(() => {});
   state.me = null;
   showLogin();
 });
@@ -182,7 +182,7 @@ function render() {
 }
 
 async function load({ scrollEnd = false } = {}) {
-  const { ideas } = await api('/buddy/api/ideas');
+  const { ideas } = await api('/api/ideas');
   state.ideas = ideas;
   render();
   if (scrollEnd) $('board-scroll').scrollLeft = $('board-scroll').scrollWidth;
@@ -205,20 +205,20 @@ function openDetail(id) {
   $('detail-parent').hidden = !parent;
   if (parent) $('detail-parent').replaceChildren('Builds on ', el('button', { type: 'button', onclick: () => openDetail(parent.id) }, parent.title), ' by ' + user(parent.author).display);
   $('detail-images').replaceChildren(...idea.images.map((key, i) => el('button', { type: 'button', 'aria-label': 'Open image ' + (i + 1), onclick: () => openImage(key) },
-    el('img', { src: '/buddy/api/img/' + key, alt: 'Image ' + (i + 1) + ' for ' + idea.title, loading: 'lazy' }))));
+    el('img', { src: '/api/img/' + key, alt: 'Image ' + (i + 1) + ' for ' + idea.title, loading: 'lazy' }))));
   $('detail-delete').hidden = idea.author !== state.me;
   if (!$('detail').open) $('detail').showModal();
 }
 
 function openImage(key) {
-  $('viewer-img').src = '/buddy/api/img/' + key;
+  $('viewer-img').src = '/api/img/' + key;
   $('viewer').showModal();
 }
 
 $('detail-branch').addEventListener('click', () => { $('detail').close(); openCompose(current.id); });
 $('detail-delete').addEventListener('click', async () => {
   if (!current || !confirm('Delete "' + current.title + '"? This cannot be undone.')) return;
-  await api('/buddy/api/ideas/' + current.id, { method: 'DELETE' });
+  await api('/api/ideas/' + current.id, { method: 'DELETE' });
   $('detail').close();
   await load();
 });
@@ -281,7 +281,7 @@ $('compose-form').addEventListener('submit', async (e) => {
   btn.disabled = true;
   btn.textContent = 'Posting…';
   try {
-    const idea = await api('/buddy/api/ideas', { method: 'POST', body: data });
+    const idea = await api('/api/ideas', { method: 'POST', body: data });
     state.newId = idea.id;
     $('compose').close();
     await load({ scrollEnd: true });
@@ -305,7 +305,7 @@ window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer
 
 async function start() {
   try {
-    const { me, users } = await api('/buddy/api/me');
+    const { me, users } = await api('/api/me');
     state.me = me;
     state.users = users;
   } catch {

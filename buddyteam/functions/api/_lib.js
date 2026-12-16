@@ -33,10 +33,10 @@ async function hmac(secret, text) {
 export async function sessionCookie(env, name) {
   const expires = Date.now() + SESSION_DAYS * 86400000;
   const value = name + '.' + expires + '.' + (await hmac(env.BUDDY_SESSION_SECRET, name + '.' + expires));
-  return COOKIE + '=' + value + '; Path=/buddy; HttpOnly; Secure; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400;
+  return COOKIE + '=' + value + '; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=' + SESSION_DAYS * 86400;
 }
 
-export const clearCookie = () => COOKIE + '=; Path=/buddy; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
+export const clearCookie = () => COOKIE + '=; Path=/; HttpOnly; Secure; SameSite=Lax; Max-Age=0';
 
 /** The signed-in user's name, or null. */
 export async function currentUser(request, env) {

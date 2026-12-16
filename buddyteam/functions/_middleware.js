@@ -1,4 +1,4 @@
-// Security headers for every Buddy page, asset and API reply. The board renders user text with textContent only;
+// Security headers for every buddyteam page, asset and API reply. The board renders user text with textContent only;
 // the CSP is a second line of defence.
 const HEADERS = {
   'x-content-type-options': 'nosniff',

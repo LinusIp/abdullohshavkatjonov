@@ -37,6 +37,7 @@ exclude:
   - _config.cloudflare.yml
   - .ruby-version
   - functions
+  - buddyteam
   - cloudflare
   - wrangler.toml
   - .dev.vars
