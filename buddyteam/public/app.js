@@ -12,6 +12,9 @@ const PEOPLE = [
   { name: 'qilichbek', display: 'Qilichbek', color: '#9a4fb0' },
 ];
 
+// Only this person starts new branches off Main; the server enforces it too.
+const BRANCH_OWNER = 'abdulloh';
+
 const state = { me: null, users: PEOPLE, ideas: [], files: [], newId: null, filter: null };
 
 function el(tag, attrs = {}, ...children) {
@@ -193,7 +196,8 @@ function openCompose(parentId = '') {
   renderPreviews();
   $('compose-error').hidden = true;
   $('compose-status').value = 'draft';
-  $('compose-parent').replaceChildren(el('option', { value: '' }, 'Nothing, a new idea'),
+  const owner = state.me === BRANCH_OWNER;
+  $('compose-parent').replaceChildren(...(owner ? [el('option', { value: '' }, 'Nothing, a new branch')] : []),
     ...state.ideas.map((i, n) => el('option', { value: i.id }, pad2(n + 1) + ' · ' + clip(i.title, 44) + ' · ' + user(i.author).display)).reverse());
   $('compose-parent').value = parentId;
   $('compose-title').textContent = parentId ? 'Build on an idea' : 'New idea';
@@ -274,6 +278,10 @@ async function start() {
   $('login').hidden = true;
   $('app').hidden = false;
   const u = user(state.me);
+  const owner = state.me === BRANCH_OWNER;
+  $('new-idea').hidden = !owner;
+  $('add-branch').parentElement.hidden = !owner;
+  $('member-hint').hidden = owner;
   $('me').replaceChildren(el('span', { class: 'dot', style: '--c:' + u.color }), u.display);
   await load({ scrollEnd: true });
 }

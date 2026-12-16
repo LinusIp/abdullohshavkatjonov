@@ -129,6 +129,7 @@ textarea { resize: vertical; }
 .addbtn { border: 2px dashed #b8c2d0; background: color-mix(in srgb, var(--surface) 70%, transparent); color: #334155; border-radius: 16px; padding: 0.8rem 1.6rem; font-weight: 700; cursor: pointer; transition: border-color 150ms ease, background-color 150ms ease; }
 .addbtn:hover { border-color: #64748b; background: var(--surface); }
 
+.member-hint { text-align: center; color: var(--muted); font-size: 0.9rem; margin: 2rem 0 0; }
 .statusbar { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.25rem 0 0.75rem; }
 .statusbar__opt { display: inline-flex; align-items: center; gap: 0.35rem; border: 1.5px solid transparent; border-radius: 999px; padding: 0.3rem 0.75rem; font-weight: 700; font-size: 0.82rem; cursor: pointer; opacity: 0.55; }
 .statusbar__opt[aria-checked="true"] { opacity: 1; border-color: currentColor; }

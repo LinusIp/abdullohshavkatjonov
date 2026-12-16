@@ -1,5 +1,6 @@
 import { currentUser, fail, json, sameOrigin } from '../_lib.js';
 
+export const BRANCH_OWNER = 'abdulloh';
 export const STATUSES = ['draft', 'pending', 'review', 'merged'];
 const IMAGE_TYPES = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp', 'image/gif': 'gif' };
 const MAX_IMAGES = 6;
@@ -35,6 +36,8 @@ export async function onRequestPost({ request, env }) {
   const parent = String(form.get('parent') || '') || null;
   if (!title || title.length > 120) return fail(400, 'Give the idea a title of up to 120 characters.');
   if (body.length > 10000) return fail(400, 'Keep the text under 10,000 characters.');
+  // Only the board's owner starts new branches off Main; everyone can build on an existing idea.
+  if (!parent && me !== BRANCH_OWNER) return fail(403, 'Only Abdulloh can start a new branch. Open an idea and use "Build on this idea".');
   if (parent && !(await env.BUDDY_DB.prepare('SELECT id FROM ideas WHERE id = ?').bind(parent).first())) return fail(400, 'The idea you branched from no longer exists.');
 
   const files = form.getAll('images').filter((f) => typeof f === 'object' && f.size > 0);
