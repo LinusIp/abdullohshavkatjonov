@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Buddy · Ideas</title>
+  <link rel="stylesheet" href="/buddy/style.css">
+  <script src="/buddy/app.js" defer></script>
+</head>
+<body>
+  <div id="login" class="login" hidden>
+    <form class="login__card" id="login-form">
+      <h1 class="login__title">Buddy <span>Ideas</span></h1>
+      <p class="login__lead">Who are you?</p>
+      <div class="login__people" id="login-people" role="radiogroup" aria-label="Your name"></div>
+      <label class="field">
+        <span class="field__label">Password</span>
+        <input id="login-password" type="password" autocomplete="current-password" required>
+      </label>
+      <p class="error" id="login-error" role="alert" hidden></p>
+      <button class="btn btn--primary btn--wide" type="submit">Sign in</button>
+    </form>
+  </div>
+
+  <div id="app" hidden>
+    <header class="top">
+      <h1 class="top__title">Buddy <span>Ideas</span></h1>
+      <div class="top__actions">
+        <span class="me" id="me"></span>
+        <button class="btn btn--primary" id="new-idea" type="button">+ New idea</button>
+        <button class="btn btn--ghost" id="sign-out" type="button">Sign out</button>
+      </div>
+    </header>
+
+    <section class="board-wrap" aria-labelledby="board-title">
+      <div class="board-head">
+        <h2 id="board-title">Branches</h2>
+        <p class="board-hint">Time runs left to right. Each person has a branch; ideas everyone agrees on go on <b>Main</b>. Dashed lines show an idea built on another.</p>
+      </div>
+      <div class="board" id="board">
+        <div class="lanes" id="lanes"></div>
+        <div class="board__scroll" id="board-scroll"><svg id="graph" role="img" aria-label="Idea branches on a timeline"></svg></div>
+      </div>
+      <p class="empty" id="empty" hidden>No ideas yet. Press <b>+ New idea</b> to post the first one.</p>
+    </section>
+
+    <section class="feed-wrap" aria-labelledby="feed-title">
+      <h2 id="feed-title">Latest ideas</h2>
+      <ol class="feed" id="feed"></ol>
+    </section>
+  </div>
+
+  <dialog class="sheet" id="detail" aria-labelledby="detail-title">
+    <div class="sheet__head">
+      <div>
+        <p class="meta" id="detail-meta"></p>
+        <h2 id="detail-title"></h2>
+      </div>
+      <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">✕</button>
+    </div>
+    <p class="detail__parent" id="detail-parent" hidden></p>
+    <p class="detail__body" id="detail-body"></p>
+    <div class="gallery" id="detail-images"></div>
+    <div class="sheet__foot">
+      <button class="btn btn--danger" type="button" id="detail-delete" hidden>Delete</button>
+      <button class="btn btn--primary" type="button" id="detail-branch">Build on this idea</button>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="compose" aria-labelledby="compose-title">
+    <form id="compose-form">
+      <div class="sheet__head">
+        <h2 id="compose-title">New idea</h2>
+        <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">✕</button>
+      </div>
+      <label class="field">
+        <span class="field__label">Title</span>
+        <input name="title" maxlength="120" required autocomplete="off">
+      </label>
+      <label class="field">
+        <span class="field__label">Describe it</span>
+        <textarea name="body" rows="6" maxlength="10000" placeholder="What is it, who is it for, why now?"></textarea>
+      </label>
+      <div class="field">
+        <span class="field__label">Images or screenshots <small>(paste, drop or choose; up to 6)</small></span>
+        <label class="drop" id="drop">
+          <input type="file" id="files" accept="image/png,image/jpeg,image/webp,image/gif" multiple>
+          <span>Drop images here, paste a screenshot, or <u>choose files</u></span>
+        </label>
+        <div class="previews" id="previews"></div>
+      </div>
+      <div class="row">
+        <label class="field">
+          <span class="field__label">Post on</span>
+          <select name="lane" id="compose-lane"></select>
+        </label>
+        <label class="field">
+          <span class="field__label">Builds on</span>
+          <select name="parent" id="compose-parent"></select>
+        </label>
+      </div>
+      <p class="error" id="compose-error" role="alert" hidden></p>
+      <div class="sheet__foot">
+        <button class="btn btn--ghost" type="button" data-close>Cancel</button>
+        <button class="btn btn--primary" type="submit" id="compose-submit">Post idea</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="viewer" id="viewer" aria-label="Image">
+    <button class="btn btn--ghost btn--icon viewer__close" type="button" data-close aria-label="Close">✕</button>
+    <img id="viewer-img" alt="">
+  </dialog>
+</body>
+</html>
