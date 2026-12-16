@@ -32,22 +32,12 @@
       </div>
     </header>
 
-    <section class="board-wrap" aria-labelledby="board-title">
-      <div class="board-head">
-        <h2 id="board-title">Branches</h2>
-        <p class="board-hint">Time runs left to right. Each person has a branch; ideas everyone agrees on go on <b>Main</b>. Dashed lines show an idea built on another.</p>
-      </div>
-      <div class="board" id="board">
-        <div class="lanes" id="lanes"></div>
-        <div class="board__scroll" id="board-scroll"><svg id="graph" role="img" aria-label="Idea branches on a timeline"></svg></div>
-      </div>
+    <main class="tree-wrap">
+      <div class="legend" id="legend" role="group" aria-label="Show ideas from"></div>
+      <p class="hint">The line down the middle is <b>Main</b>, our timeline from first idea to newest. Each idea branches off it in its author's colour.</p>
+      <ol class="tree" id="tree" aria-label="Ideas, oldest first"></ol>
       <p class="empty" id="empty" hidden>No ideas yet. Press <b>+ New idea</b> to post the first one.</p>
-    </section>
-
-    <section class="feed-wrap" aria-labelledby="feed-title">
-      <h2 id="feed-title">Latest ideas</h2>
-      <ol class="feed" id="feed"></ol>
-    </section>
+    </main>
   </div>
 
   <dialog class="sheet" id="detail" aria-labelledby="detail-title">

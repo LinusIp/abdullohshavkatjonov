@@ -3,9 +3,6 @@
 
 const $ = (id) => document.getElementById(id);
 const SVG = 'http://www.w3.org/2000/svg';
-const LANE_H = 76;
-const AXIS_H = 36;
-const PAD = 28;
 
 // The login screen lists the four people even before sign-in; colours match the server's seed.
 const PEOPLE = [
@@ -15,7 +12,7 @@ const PEOPLE = [
   { name: 'qilichbek', display: 'Qilichbek', color: '#9a4fb0' },
 ];
 
-const state = { me: null, users: PEOPLE, ideas: [], files: [], newId: null };
+const state = { me: null, users: PEOPLE, ideas: [], files: [], newId: null, filter: null };
 
 function el(tag, attrs = {}, ...children) {
   const node = tag.startsWith('svg:') ? document.createElementNS(SVG, tag.slice(4)) : document.createElement(tag);
@@ -77,115 +74,60 @@ $('sign-out').addEventListener('click', async () => {
   showLogin();
 });
 
-/* ---------------- Board ---------------- */
+/* ---------------- Tree ---------------- */
 
-function lanes() {
-  return [{ name: 'main', display: 'Main', color: '#2b2b28' }, ...state.users];
+const MAIN_COLOR = '#3f3f3a';
+const pad2 = (n) => String(n).padStart(2, '0');
+const firstLine = (text) => (text || '').split('\n').find((l) => l.trim()) || '';
+
+function renderLegend() {
+  const chip = (name, label, color) => el('button', {
+    type: 'button', class: 'chip', 'aria-pressed': String(state.filter === name), style: color ? '--c:' + color : undefined,
+    onclick: () => { state.filter = state.filter === name ? null : name; render(); },
+  }, color ? el('span', { class: 'dot' }) : null, label);
+  $('legend').replaceChildren(chip(null, 'Everyone'), ...state.users.map((u) => chip(u.name, u.display, u.color)), chip('main', 'Main only', MAIN_COLOR));
 }
 
-function renderLanes() {
-  $('lanes').replaceChildren(...lanes().map((l) => el('div', { class: 'lane-label', style: '--c:' + l.color },
-    el('span', { class: 'dot' }),
-    el('span', {}, l.display, el('small', {}, l.name === 'main' ? 'agreed ideas' : l.name === state.me ? 'your branch' : 'branch')))));
-}
-
-function renderGraph() {
-  const svg = $('graph');
-  const ideas = state.ideas;
-  const L = lanes();
-  const laneY = (name) => AXIS_H + L.findIndex((l) => l.name === name) * LANE_H + LANE_H / 2;
-  const col = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--col-w')) || 132;
-  const scroller = $('board-scroll');
-  const width = Math.max(scroller.clientWidth, PAD * 2 + Math.max(ideas.length, 1) * col);
-  const height = AXIS_H + L.length * LANE_H;
-  svg.setAttribute('width', width);
-  svg.setAttribute('height', height);
-  svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
-  const pos = new Map();
-  ideas.forEach((idea, i) => pos.set(idea.id, { x: PAD + i * col + col / 2, y: laneY(idea.lane) }));
-
-  const g = [];
-  // Lane guides and the day axis.
-  L.forEach((l, i) => { if (i > 0) g.push(el('svg:line', { class: 'lane-rule', x1: 0, x2: width, y1: AXIS_H + i * LANE_H, y2: AXIS_H + i * LANE_H })); });
-  let lastDay = '';
-  ideas.forEach((idea) => {
-    const day = fmtDay(idea.created_at);
-    if (day === lastDay) return;
-    lastDay = day;
-    const { x } = pos.get(idea.id);
-    g.push(el('svg:text', { class: 'axis-text', x, y: 22, 'text-anchor': 'middle' }, day));
-    g.push(el('svg:line', { x1: x, x2: x, y1: 28, y2: height, stroke: '#ecebe4' }));
-  });
-
-  // Main: the trunk, end to end.
-  g.push(el('svg:line', { x1: 0, x2: width, y1: laneY('main'), y2: laneY('main'), stroke: '#2b2b28', 'stroke-width': 5, 'stroke-linecap': 'round' }));
-
-  // Each person's branch forks off Main just before their first idea and runs to the right edge.
-  for (const u of state.users) {
-    const own = ideas.filter((i) => i.lane === u.name);
-    if (!own.length) continue;
-    const x0 = pos.get(own[0].id).x;
-    const y = laneY(u.name);
-    const fork = x0 - col * 0.55;
-    g.push(el('svg:path', { d: `M ${fork} ${laneY('main')} C ${fork + col * 0.3} ${laneY('main')}, ${fork + col * 0.2} ${y}, ${x0} ${y} L ${width} ${y}`, fill: 'none', stroke: u.color, 'stroke-width': 4, 'stroke-linecap': 'round' }));
-  }
-
-  // "Builds on" links: a dashed curve from the earlier idea to the later one.
-  for (const idea of ideas) {
-    if (!idea.parent || !pos.has(idea.parent)) continue;
-    const a = pos.get(idea.parent);
-    const b = pos.get(idea.id);
-    const mx = (a.x + b.x) / 2;
-    g.push(el('svg:path', { d: `M ${a.x} ${a.y} C ${mx} ${a.y}, ${mx} ${b.y}, ${b.x} ${b.y}`, fill: 'none', stroke: user(idea.author).color, 'stroke-width': 2, 'stroke-dasharray': '5 5', opacity: 0.8 }));
-  }
-
-  // Nodes.
-  for (const idea of ideas) {
-    const { x, y } = pos.get(idea.id);
-    const c = user(idea.author).color;
-    const onMain = idea.lane === 'main';
-    const node = el('svg:g', {
-      class: 'node' + (idea.id === state.newId ? ' is-new' : ''), tabindex: 0, role: 'button', style: '--c:' + c,
-      'aria-label': idea.title + ' by ' + user(idea.author).display + ', ' + fmtDay(idea.created_at),
-      onclick: () => openDetail(idea.id),
-      onkeydown: (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(idea.id); } },
-    },
-    el('svg:circle', { class: 'halo', cx: x, cy: y, r: 22 }),
-    el('svg:circle', { class: 'core', cx: x, cy: y, r: onMain ? 11 : 9, fill: onMain ? '#fff' : c, stroke: c, 'stroke-width': onMain ? 5 : 3 }),
-    idea.images.length ? el('svg:text', { x: x + 13, y: y - 9, 'font-size': 11 }, '🖼') : null,
-    el('svg:text', { x, y: y + 24, 'text-anchor': 'middle' }, clip(idea.title, Math.max(10, Math.floor(col / 7.6)))),
-    el('svg:text', { class: 'node-when', x, y: y + 36, 'text-anchor': 'middle' }, user(idea.author).display));
-    node.append(el('svg:title', {}, idea.title));
-    g.push(node);
-  }
-  svg.replaceChildren(...g);
-  $('empty').hidden = ideas.length > 0;
-}
-
-function renderFeed() {
-  const items = [...state.ideas].reverse();
-  $('feed').replaceChildren(...items.map((idea) => {
+function renderTree() {
+  const numbered = state.ideas.map((idea, i) => ({ idea, n: i + 1 }));
+  const numberOf = new Map(numbered.map(({ idea, n }) => [idea.id, n]));
+  const shown = numbered.filter(({ idea }) => !state.filter || (state.filter === 'main' ? idea.lane === 'main' : idea.author === state.filter));
+  const rows = shown.map(({ idea, n }, i) => {
     const u = user(idea.author);
-    return el('li', {}, el('button', { type: 'button', class: 'feed__item', style: '--c:' + u.color, onclick: () => openDetail(idea.id) },
-      el('p', { class: 'meta' }, el('span', { class: 'tag' }, el('span', { class: 'dot' }), u.display), el('span', {}, fmtFull(idea.created_at)),
-        idea.lane === 'main' ? el('span', { class: 'pill pill--main' }, 'Main') : null,
-        idea.images.length ? el('span', { class: 'pill' }, idea.images.length + (idea.images.length === 1 ? ' image' : ' images')) : null),
-      el('span', { class: 'feed__title' }, idea.title),
-      idea.body ? el('span', { class: 'feed__text' }, idea.body) : null));
-  }));
+    const onMain = idea.lane === 'main';
+    const color = onMain ? MAIN_COLOR : u.color;
+    const icon = idea.images.length
+      ? el('img', { src: '/api/img/' + idea.images[0], alt: '', loading: 'lazy' })
+      : el('span', { class: 'card__initial', 'aria-hidden': 'true' }, u.display[0]);
+    const meta = [u.display, fmtDay(idea.created_at)];
+    if (idea.parent && numberOf.has(idea.parent)) meta.push('builds on ' + pad2(numberOf.get(idea.parent)));
+    if (idea.images.length > 1) meta.push(idea.images.length + ' images');
+    return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + (idea.id === state.newId ? ' is-new' : ''), style: '--c:' + color },
+      el('div', { class: 'slot' },
+        el('svg:svg', { class: 'branch', viewBox: '0 0 64 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' },
+          el('svg:path', { d: 'M0 0 C0 38, 22 50, 64 50', 'vector-effect': 'non-scaling-stroke' })),
+        el('button', { type: 'button', class: 'card', onclick: () => openDetail(idea.id), 'aria-label': pad2(n) + ': ' + idea.title + ', by ' + u.display },
+          el('span', { class: 'card__icon' }, icon, el('span', { class: 'card__num' }, pad2(n))),
+          el('span', { class: 'card__text' },
+            el('span', { class: 'card__title' }, onMain ? el('span', { class: 'pill pill--main' }, 'Main') : null, idea.title),
+            firstLine(idea.body) ? el('span', { class: 'card__line' }, firstLine(idea.body)) : null,
+            el('span', { class: 'card__meta' }, meta.join(' · '))))));
+  });
+  $('tree').replaceChildren(el('li', { class: 'tree__start', 'aria-hidden': 'true' }, el('span', {}, 'Main')), ...rows);
+  $('empty').hidden = state.ideas.length > 0;
+  $('tree').hidden = state.ideas.length === 0;
 }
 
 function render() {
-  renderLanes();
-  renderGraph();
-  renderFeed();
+  renderLegend();
+  renderTree();
 }
 
 async function load({ scrollEnd = false } = {}) {
   const { ideas } = await api('/api/ideas');
   state.ideas = ideas;
   render();
-  if (scrollEnd) $('board-scroll').scrollLeft = $('board-scroll').scrollWidth;
+  if (scrollEnd && state.newId) document.querySelector('.twig.is-new')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
 }
 
 /* ---------------- Detail ---------------- */
@@ -234,7 +176,7 @@ function openCompose(parentId = '') {
   const me = user(state.me);
   $('compose-lane').replaceChildren(el('option', { value: state.me }, 'My branch (' + me.display + ')'), el('option', { value: 'main' }, 'Main (agreed by the team)'));
   $('compose-parent').replaceChildren(el('option', { value: '' }, 'Nothing, a new idea'),
-    ...[...state.ideas].reverse().map((i) => el('option', { value: i.id }, clip(i.title, 48) + ' · ' + user(i.author).display)));
+    ...state.ideas.map((i, n) => el('option', { value: i.id }, pad2(n + 1) + ' · ' + clip(i.title, 44) + ' · ' + user(i.author).display)).reverse());
   $('compose-parent').value = parentId;
   $('compose-title').textContent = parentId ? 'Build on an idea' : 'New idea';
   $('compose').showModal();
@@ -298,8 +240,6 @@ $('new-idea').addEventListener('click', () => openCompose());
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }
-let resizeTimer;
-window.addEventListener('resize', () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(renderGraph, 150); });
 
 /* ---------------- Start ---------------- */
 
