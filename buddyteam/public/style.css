@@ -85,11 +85,11 @@ textarea { resize: vertical; }
 .tree { list-style: none; margin: 0; padding: 1.5rem 0 0.5rem; position: relative; display: grid; gap: 1rem; }
 .tree::before { content: ""; position: absolute; top: -0.5rem; bottom: -1.5rem; left: calc(50% - 1px); width: 2px; background: var(--trunk); }
 .twig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-.slot { position: relative; display: flex; align-items: center; min-width: 0; }
+.slot { position: relative; display: flex; align-items: flex-start; min-width: 0; }
 .twig--right .slot { grid-column: 2; }
 .twig--left .slot { grid-column: 1; flex-direction: row-reverse; }
 
-.conn { position: relative; flex: none; width: 56px; height: 40px; align-self: center; margin-top: -40px; }
+.conn { position: relative; flex: none; width: 56px; height: 40px; margin-top: 21px; } /* its horizontal end meets the branch card's middle */
 .conn__line { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .conn__line path { fill: none; stroke: var(--trunk); stroke-width: 2; stroke-linecap: round; }
 .twig--left .conn__line { transform: scaleX(-1); }
@@ -102,16 +102,45 @@ textarea { resize: vertical; }
 .conn__label { position: absolute; top: -26px; left: 16px; background: #dcfce7; color: #15803d; font-size: 0.68rem; font-weight: 800; border-radius: 999px; padding: 0.08rem 0.45rem; }
 .twig--left .conn__label { left: auto; right: 16px; }
 
+/* A big branch: its card, then its ideas hanging from a thin sub-line */
+.topic { flex: 1; min-width: 0; max-width: 460px; display: grid; gap: 0.6rem; }
+.twig--left .topic { margin-left: auto; }
+.tcard { position: relative; display: flex; align-items: center; gap: 0.9rem; background: var(--surface); border-radius: 22px; padding: 1rem 1.1rem; box-shadow: var(--shadow); border-left: 4px solid var(--t); }
+.tcard__icon { flex: none; width: 50px; height: 50px; border-radius: 14px; background: var(--t); color: #fff; display: grid; place-items: center; }
+.tcard__icon .ico { width: 26px; height: 26px; stroke-width: 1.8; }
+.tcard__body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.15rem; }
+.tcard__title { margin: 0; font-size: 1.15rem; }
+.tcard__title .card__open { overflow-wrap: break-word; }
+.tcard__line { margin: 0.15rem 0 0; color: var(--muted); font-size: 0.86rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tcard__add { position: relative; z-index: 1; flex: none; align-self: center; border: 1.5px dashed color-mix(in srgb, var(--t) 60%, transparent); color: var(--t); background: color-mix(in srgb, var(--t) 7%, var(--surface)); border-radius: 999px; padding: 0.4rem 0.8rem; font-weight: 800; font-size: 0.82rem; cursor: pointer; white-space: nowrap; }
+.tcard__add:hover { background: color-mix(in srgb, var(--t) 14%, var(--surface)); }
+
+.leaves { list-style: none; margin: 0; padding: 0 0 0 30px; position: relative; display: grid; gap: 0.6rem; }
+.leaves::before { content: ""; position: absolute; top: -0.6rem; bottom: 2.2rem; left: 14px; width: 1.5px; background: color-mix(in srgb, var(--t) 45%, var(--trunk)); }
+.twig--left .leaves { padding: 0 30px 0 0; }
+.twig--left .leaves::before { left: auto; right: 14px; }
+.leaf { position: relative; display: flex; align-items: center; }
+.leaf__conn { position: absolute; left: -16px; top: calc(50% - 15px); width: 34px; height: 30px; }
+.leaf__conn svg { width: 100%; height: 100%; overflow: visible; }
+.leaf__conn path { fill: none; stroke: color-mix(in srgb, var(--t) 45%, var(--trunk)); stroke-width: 1.5; }
+.twig--left .leaf__conn { left: auto; right: -16px; transform: scaleX(-1); }
+.leaf__end { position: absolute; right: -1px; top: 15px; width: 9px; height: 9px; margin: -4.5px 0 0; border-radius: 50%; background: var(--surface); border: 1.5px solid var(--trunk); }
+.leaf__node { position: absolute; left: 0; top: 0; width: 22px; height: 22px; transform: translate(-50%, -50%); border-radius: 50%; background: #22c55e; color: #fff; display: grid; place-items: center; box-shadow: 0 0 0 3px var(--bg); }
+.leaf__node .ico { width: 12px; height: 12px; }
+.twig--left .leaf__node .ico { transform: scaleX(-1); }
+.is-merged .leaf__conn path { stroke: #22c55e; }
+.leaf .card { flex: 1; }
+.twig.is-new .tcard, .leaf.is-new .card { animation: pop 420ms cubic-bezier(.2,.9,.3,1.3); }
+
 .card { position: relative; flex: 1; min-width: 0; max-width: 420px; display: flex; gap: 0.9rem; background: var(--surface); border-radius: 20px; padding: 1rem 1rem 0.85rem; box-shadow: var(--shadow); transition: box-shadow 160ms ease, transform 160ms ease; }
-.twig--left .card { margin-left: auto; }
 .card:hover { box-shadow: 0 14px 34px rgb(30 41 59 / 0.12); transform: translateY(-2px); }
 .card:has(.card__open:focus-visible) { outline: 3px solid color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 3px; }
 .card__icon { position: relative; flex: none; width: 48px; height: 48px; border-radius: 14px; display: grid; place-items: center; background: color-mix(in srgb, var(--c) 16%, #fff); color: var(--c); }
 .card__icon .ico { width: 24px; height: 24px; stroke-width: 1.8; }
 .card__num { position: absolute; bottom: -6px; right: -6px; background: var(--c); color: #fff; font-size: 0.62rem; font-weight: 800; border-radius: 999px; padding: 0.08rem 0.32rem; border: 2px solid var(--surface); font-variant-numeric: tabular-nums; }
-.card__body { flex: 1; min-width: 0; display: grid; gap: 0.2rem; }
+.card__body { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem; }
 .card__top { display: flex; align-items: flex-start; justify-content: space-between; gap: 0.6rem; }
-.card__title { margin: 0; font-size: 1rem; line-height: 1.3; min-width: 0; }
+.card__title { margin: 0; font-size: 0.95rem; line-height: 1.3; min-width: 0; }
 .card__open { all: unset; cursor: pointer; font-weight: 800; overflow-wrap: anywhere; }
 .card__open::after { content: ""; position: absolute; inset: 0; border-radius: inherit; }
 .card__by { margin: 0; color: var(--muted); font-size: 0.82rem; }
@@ -121,7 +150,6 @@ textarea { resize: vertical; }
 .thumbs img, .thumbs__more { width: 46px; height: 34px; border-radius: 9px; object-fit: cover; background: #eef0f3; display: grid; place-items: center; font-size: 0.75rem; font-weight: 800; color: var(--muted); }
 .card__menu { position: relative; z-index: 1; border: none; background: transparent; color: var(--muted); font-size: 1.15rem; line-height: 1; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; }
 .card__menu:hover { background: #eef0f3; }
-.twig.is-new .card { animation: pop 420ms cubic-bezier(.2,.9,.3,1.3); }
 @keyframes pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
 
 .addwrap { position: relative; display: flex; justify-content: center; padding-top: 1.5rem; }
@@ -144,7 +172,15 @@ textarea { resize: vertical; }
   .twig--left .conn__end { left: auto; right: -5px; }
   .twig--left .conn__node { left: 0; right: auto; transform: translate(-50%, -50%); }
   .twig--left .conn__label { right: auto; left: 16px; }
-  .twig--left .card { margin-left: 0; }
+  .twig--left .topic { margin-left: 0; }
+  .twig--left .leaves { padding: 0 0 0 30px; }
+  .twig--left .leaves::before { right: auto; left: 14px; }
+  .twig--left .leaf__conn { right: auto; left: -16px; transform: none; }
+  .twig--left .leaf__node .ico { transform: none; }
+  .tcard { flex-wrap: wrap; }
+  .tcard__body { flex-basis: calc(100% - 50px - 0.9rem); }
+  .tcard__add { margin-left: calc(50px + 0.9rem); }
+  .conn { margin-top: 30px; }
   .maincard { width: 100%; flex-wrap: wrap; }
   .maincard .avatars { width: 100%; padding-left: calc(52px + 1rem + 8px); }
   .conn__label { display: none; }
@@ -162,19 +198,6 @@ textarea { resize: vertical; }
 .pill { border: 1px solid var(--line); border-radius: 999px; padding: 0.05rem 0.5rem; font-size: 0.72rem; font-weight: 700; }
 .pill--main { background: var(--main); color: #fff; border-color: var(--main); }
 .card__title .pill { margin-right: 0.35rem; vertical-align: 2px; }
-
-@media (max-width: 720px) {
-  .tree::before { left: 15px; }
-  .tree__start { justify-content: flex-start; }
-  .twig { grid-template-columns: 16px minmax(0, 1fr); }
-  .twig .slot, .twig--left .slot { grid-column: 2; flex-direction: row; }
-  .twig--left .branch { transform: none; }
-  .branch { width: 34px; }
-  .twig .card, .twig--left .card, .twig--right .card { flex-direction: row; margin-left: 0; padding: 0.5rem 1rem 0.5rem 0.5rem; }
-  .twig .card__text, .twig--right .card__text { text-align: left; }
-  .twig--right .card__num { left: auto; right: -8px; }
-  .card__icon { width: 46px; height: 46px; }
-}
 
 /* Sheets */
 dialog.sheet { border: none; border-radius: 20px; padding: 1.4rem; width: min(640px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); background: var(--surface); box-shadow: 0 24px 60px rgb(0 0 0 / 0.2); }

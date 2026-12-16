@@ -43,8 +43,8 @@
         <div class="avatars" id="avatars"></div>
       </section>
       <ol class="tree" id="tree" aria-label="Idea branches, oldest first"></ol>
-      <div class="addwrap"><button class="addbtn" type="button" id="add-branch">+ Add Idea Branch</button></div>
-      <p class="member-hint" id="member-hint" hidden>To add your idea, open any idea and press <b>Build on this idea</b>.</p>
+      <div class="addwrap"><button class="addbtn" type="button" id="add-branch">+ Add Big Branch</button></div>
+      <p class="member-hint" id="member-hint" hidden></p>
     </main>
   </div>
 
@@ -72,8 +72,13 @@
         <h2 id="compose-title">New idea</h2>
         <button class="btn btn--ghost btn--icon" type="button" data-close aria-label="Close">✕</button>
       </div>
+      <input type="hidden" name="kind" id="compose-kind" value="idea">
+      <label class="field" id="branch-field">
+        <span class="field__label">Big branch</span>
+        <select name="branch" id="compose-branch" required></select>
+      </label>
       <label class="field">
-        <span class="field__label">Title</span>
+        <span class="field__label" id="title-label">Title</span>
         <input name="title" maxlength="120" required autocomplete="off">
       </label>
       <label class="field">
@@ -88,14 +93,14 @@
         </label>
         <div class="previews" id="previews"></div>
       </div>
-      <div class="row">
+      <div class="row" id="idea-fields">
         <label class="field">
           <span class="field__label">Status</span>
           <select name="status" id="compose-status">
             <option value="draft">Draft</option>
             <option value="pending">Pending</option>
             <option value="review">Review</option>
-            <option value="merged">Merged into Main</option>
+            <option value="merged">Merged</option>
           </select>
         </label>
         <label class="field">

@@ -100,35 +100,64 @@ function renderLegend() {
   $('avatars').replaceChildren(...state.users.map((u) => el('span', { class: 'avatar', style: '--c:' + u.color, title: u.display }, u.display[0])));
 }
 
+const TOPIC_COLORS = ['#7c5cff', '#16a34a', '#2563eb', '#d97706', '#db2777', '#0891b2'];
+const BRANCH_ICON = 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9';
+const topics = () => state.ideas.filter((i) => i.kind === 'topic');
+const ideasIn = (topicId) => state.ideas.filter((i) => i.kind === 'idea' && i.branch === topicId);
+const topicColor = (topicId) => TOPIC_COLORS[Math.max(0, topics().findIndex((t) => t.id === topicId)) % TOPIC_COLORS.length];
+
+function ideaCard(idea, n, numberOf) {
+  const u = user(idea.author);
+  const merged = idea.status === 'merged';
+  const by = ['By ' + u.display, fmtDay(idea.created_at)];
+  if (idea.parent && numberOf.has(idea.parent)) by.push('builds on ' + pad2(numberOf.get(idea.parent)));
+  const thumbs = idea.images.slice(0, 3).map((key) => el('img', { src: '/api/img/' + key, alt: '', loading: 'lazy' }));
+  if (idea.images.length > 3) thumbs.push(el('span', { class: 'thumbs__more' }, '+' + (idea.images.length - 3)));
+  return el('li', { class: 'leaf' + (merged ? ' is-merged' : '') + (idea.id === state.newId ? ' is-new' : ''), style: '--c:' + u.color },
+    el('span', { class: 'leaf__conn', 'aria-hidden': 'true' },
+      el('svg:svg', { viewBox: '0 0 34 30' }, el('svg:path', { d: 'M0 0 Q0 15 15 15 L34 15' })),
+      merged ? el('span', { class: 'leaf__node' }, icon(MERGE_ICON)) : el('span', { class: 'leaf__end' })),
+    el('article', { class: 'card' },
+      el('span', { class: 'card__icon', 'aria-hidden': 'true' }, icon(BULB_ICON), el('span', { class: 'card__num' }, pad2(n))),
+      el('div', { class: 'card__body' },
+        el('div', { class: 'card__top' },
+          el('h4', { class: 'card__title' }, el('button', { type: 'button', class: 'card__open', onclick: () => openDetail(idea.id) }, idea.title)),
+          statusPill(idea.status)),
+        el('p', { class: 'card__by' }, by.join(' • ')),
+        el('div', { class: 'card__foot' },
+          thumbs.length ? el('div', { class: 'thumbs' }, thumbs) : el('span', { class: 'card__line' }, (idea.body || '').split('\n')[0]),
+          el('button', { type: 'button', class: 'card__menu', 'aria-label': 'More for ' + idea.title, onclick: () => openDetail(idea.id) }, '⋮')))));
+}
+
 function renderTree() {
-  const numbered = state.ideas.map((idea, i) => ({ idea, n: i + 1 }));
-  const numberOf = new Map(numbered.map(({ idea, n }) => [idea.id, n]));
-  const shown = numbered.filter(({ idea }) => !state.filter || (state.filter === 'merged' ? idea.status === 'merged' : idea.author === state.filter));
-  const rows = shown.map(({ idea, n }, i) => {
-    const u = user(idea.author);
-    const merged = idea.status === 'merged';
-    const by = ['By ' + u.display, fmtDay(idea.created_at)];
-    if (idea.parent && numberOf.has(idea.parent)) by.push('builds on ' + pad2(numberOf.get(idea.parent)));
-    const thumbs = idea.images.slice(0, 3).map((key) => el('img', { src: '/api/img/' + key, alt: '', loading: 'lazy' }));
-    if (idea.images.length > 3) thumbs.push(el('span', { class: 'thumbs__more' }, '+' + (idea.images.length - 3)));
-    return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + (merged ? ' is-merged' : '') + (idea.id === state.newId ? ' is-new' : ''), style: '--c:' + u.color },
+  const allIdeas = state.ideas.filter((i) => i.kind === 'idea');
+  const numberOf = new Map(allIdeas.map((idea, i) => [idea.id, i + 1]));
+  const keep = (idea) => !state.filter || (state.filter === 'merged' ? idea.status === 'merged' : idea.author === state.filter);
+  const rows = topics().map((topic, i) => {
+    const color = topicColor(topic.id);
+    const inside = ideasIn(topic.id);
+    const shown = inside.filter(keep);
+    const merged = inside.filter((x) => x.status === 'merged').length;
+    return el('li', { class: 'twig twig--' + (i % 2 ? 'left' : 'right') + (topic.id === state.newId ? ' is-new' : ''), style: '--t:' + color },
       el('div', { class: 'slot' },
-        el('span', { class: 'conn', 'aria-hidden': 'true' },
-          el('svg:svg', { class: 'conn__line', viewBox: '0 0 56 40' }, el('svg:path', { d: 'M0 0 Q0 20 20 20 L56 20' })),
-          merged ? el('span', { class: 'conn__node' }, icon(MERGE_ICON)) : null,
-          merged ? el('span', { class: 'conn__label' }, 'Merged') : el('span', { class: 'conn__end' })),
-        el('article', { class: 'card' },
-          el('span', { class: 'card__icon', 'aria-hidden': 'true' }, icon(BULB_ICON), el('span', { class: 'card__num' }, pad2(n))),
-          el('div', { class: 'card__body' },
-            el('div', { class: 'card__top' },
-              el('h3', { class: 'card__title' }, el('button', { type: 'button', class: 'card__open', onclick: () => openDetail(idea.id) }, idea.title)),
-              statusPill(idea.status)),
-            el('p', { class: 'card__by' }, by.join(' • ')),
-            el('div', { class: 'card__foot' },
-              thumbs.length ? el('div', { class: 'thumbs' }, thumbs) : el('span', { class: 'card__line' }, (idea.body || '').split('\n')[0]),
-              el('button', { type: 'button', class: 'card__menu', 'aria-label': 'More for ' + idea.title, onclick: () => openDetail(idea.id) }, '⋮'))))));
+        el('span', { class: 'conn', 'aria-hidden': 'true' }, el('svg:svg', { class: 'conn__line', viewBox: '0 0 56 40' }, el('svg:path', { d: 'M0 0 Q0 20 20 20 L56 20' })), el('span', { class: 'conn__end' })),
+        el('div', { class: 'topic' },
+          el('article', { class: 'tcard' },
+            el('span', { class: 'tcard__icon', 'aria-hidden': 'true' }, icon(BRANCH_ICON)),
+            el('div', { class: 'tcard__body' },
+              el('h3', { class: 'tcard__title' }, el('button', { type: 'button', class: 'card__open', onclick: () => openDetail(topic.id) }, topic.title)),
+              el('p', { class: 'card__by' }, inside.length + (inside.length === 1 ? ' idea' : ' ideas') + (merged ? ' • ' + merged + ' merged' : '') + ' • ' + fmtDay(topic.created_at)),
+              topic.body ? el('p', { class: 'tcard__line' }, topic.body.split('\n')[0]) : null),
+            el('button', { type: 'button', class: 'tcard__add', onclick: () => openCompose({ branch: topic.id }) }, '+ Add idea')),
+          shown.length ? el('ol', { class: 'leaves' }, shown.map((idea) => ideaCard(idea, numberOf.get(idea.id), numberOf))) : null)));
   });
   $('tree').replaceChildren(...rows);
+  const owner = state.me === BRANCH_OWNER;
+  const hint = $('member-hint');
+  hint.hidden = owner && topics().length > 0;
+  hint.textContent = topics().length === 0
+    ? (owner ? 'Start with a big branch, such as Business or Product: press + Add Big Branch below.' : 'Abdulloh has not created a big branch yet. Your ideas go inside one once it exists.')
+    : 'Add your idea inside a big branch with its + Add idea button.';
 }
 
 function render() {
@@ -153,6 +182,9 @@ function openDetail(id) {
   const u = user(idea.author);
   $('detail-meta').replaceChildren(el('span', { class: 'tag', style: '--c:' + u.color }, el('span', { class: 'dot' }), u.display),
     el('span', {}, fmtFull(idea.created_at)));
+  const isTopic = idea.kind === 'topic';
+  $('detail-status').hidden = isTopic;
+  $('detail-branch').textContent = isTopic ? 'Add an idea here' : 'Build on this idea';
   $('detail-status').replaceChildren(...Object.keys(STATUS).map((key) => el('button', {
     type: 'button', role: 'radio', class: 'statusbar__opt status--' + key, 'aria-checked': String(idea.status === key),
     onclick: async () => {
@@ -170,7 +202,7 @@ function openDetail(id) {
   if (parent) $('detail-parent').replaceChildren('Builds on ', el('button', { type: 'button', onclick: () => openDetail(parent.id) }, parent.title), ' by ' + user(parent.author).display);
   $('detail-images').replaceChildren(...idea.images.map((key, i) => el('button', { type: 'button', 'aria-label': 'Open image ' + (i + 1), onclick: () => openImage(key) },
     el('img', { src: '/api/img/' + key, alt: 'Image ' + (i + 1) + ' for ' + idea.title, loading: 'lazy' }))));
-  $('detail-delete').hidden = idea.author !== state.me;
+  $('detail-delete').hidden = isTopic ? state.me !== BRANCH_OWNER : idea.author !== state.me;
   if (!$('detail').open) $('detail').showModal();
 }
 
@@ -179,31 +211,52 @@ function openImage(key) {
   $('viewer').showModal();
 }
 
-$('detail-branch').addEventListener('click', () => { $('detail').close(); openCompose(current.id); });
+$('detail-branch').addEventListener('click', () => {
+  $('detail').close();
+  openCompose(current.kind === 'topic' ? { branch: current.id } : { branch: current.branch, parent: current.id });
+});
 $('detail-delete').addEventListener('click', async () => {
   if (!current || !confirm('Delete "' + current.title + '"? This cannot be undone.')) return;
-  await api('/api/ideas/' + current.id, { method: 'DELETE' });
+  try { await api('/api/ideas/' + current.id, { method: 'DELETE' }); } catch (ex) { alert(ex.message); return; }
   $('detail').close();
   await load();
 });
 
 /* ---------------- Compose ---------------- */
 
-function openCompose(parentId = '') {
+function fillParents(branch, parent = '') {
+  const numberOf = new Map(state.ideas.filter((i) => i.kind === 'idea').map((idea, i) => [idea.id, i + 1]));
+  $('compose-parent').replaceChildren(el('option', { value: '' }, 'Nothing'),
+    ...ideasIn(branch).map((i) => el('option', { value: i.id }, pad2(numberOf.get(i.id)) + ' · ' + clip(i.title, 44) + ' · ' + user(i.author).display)).reverse());
+  $('compose-parent').value = parent;
+}
+
+/** kind 'topic' (Abdulloh only) or an idea inside `branch`, optionally building on `parent`. */
+function openCompose({ kind = 'idea', branch = '', parent = '' } = {}) {
   const form = $('compose-form');
   form.reset();
   state.files = [];
   renderPreviews();
   $('compose-error').hidden = true;
-  $('compose-status').value = 'draft';
-  const owner = state.me === BRANCH_OWNER;
-  $('compose-parent').replaceChildren(...(owner ? [el('option', { value: '' }, 'Nothing, a new branch')] : []),
-    ...state.ideas.map((i, n) => el('option', { value: i.id }, pad2(n + 1) + ' · ' + clip(i.title, 44) + ' · ' + user(i.author).display)).reverse());
-  $('compose-parent').value = parentId;
-  $('compose-title').textContent = parentId ? 'Build on an idea' : 'New idea';
+  const isTopic = kind === 'topic';
+  $('compose-kind').value = kind;
+  $('branch-field').hidden = isTopic;
+  $('idea-fields').hidden = isTopic;
+  $('compose-branch').required = !isTopic;
+  $('title-label').textContent = isTopic ? 'Branch name (for example Business)' : 'Idea title';
+  $('compose-title').textContent = isTopic ? 'New big branch' : parent ? 'Build on an idea' : 'New idea';
+  $('compose-submit').textContent = isTopic ? 'Create branch' : 'Post idea';
+  if (!isTopic) {
+    if (!topics().length) { alert(state.me === BRANCH_OWNER ? 'Create a big branch first.' : 'Abdulloh has not created a big branch yet.'); return; }
+    $('compose-branch').replaceChildren(...topics().map((t) => el('option', { value: t.id }, t.title)));
+    $('compose-branch').value = branch || topics()[topics().length - 1].id;
+    fillParents($('compose-branch').value, parent);
+    $('compose-status').value = 'draft';
+  }
   $('compose').showModal();
   form.elements.title.focus();
 }
+$('compose-branch').addEventListener('change', (e) => fillParents(e.target.value));
 
 function addFiles(list) {
   const ok = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -238,8 +291,12 @@ $('compose-form').addEventListener('submit', async (e) => {
   const data = new FormData();
   data.set('title', form.elements.title.value);
   data.set('body', form.elements.body.value);
-  data.set('status', form.elements.status.value);
-  data.set('parent', form.elements.parent.value);
+  data.set('kind', form.elements.kind.value);
+  if (form.elements.kind.value === 'idea') {
+    data.set('branch', form.elements.branch.value);
+    data.set('status', form.elements.status.value);
+    data.set('parent', form.elements.parent.value);
+  }
   for (const f of state.files) data.append('images', f, f.name || 'screenshot.png');
   const btn = $('compose-submit');
   btn.disabled = true;
@@ -259,7 +316,7 @@ $('compose-form').addEventListener('submit', async (e) => {
 });
 
 $('new-idea').addEventListener('click', () => openCompose());
-$('add-branch').addEventListener('click', () => openCompose());
+$('add-branch').addEventListener('click', () => openCompose({ kind: 'topic' }));
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', (e) => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 }
@@ -279,9 +336,7 @@ async function start() {
   $('app').hidden = false;
   const u = user(state.me);
   const owner = state.me === BRANCH_OWNER;
-  $('new-idea').hidden = !owner;
   $('add-branch').parentElement.hidden = !owner;
-  $('member-hint').hidden = owner;
   $('me').replaceChildren(el('span', { class: 'dot', style: '--c:' + u.color }), u.display);
   await load({ scrollEnd: true });
 }
