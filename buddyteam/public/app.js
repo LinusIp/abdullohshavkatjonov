@@ -101,7 +101,13 @@ function renderLegend() {
 }
 
 const TOPIC_COLORS = ['#7c5cff', '#16a34a', '#2563eb', '#d97706', '#db2777', '#0891b2'];
+const TRASH_ICON = 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6';
+const trashButton = (idea) => canDelete(idea)
+  ? el('button', { type: 'button', class: 'card__menu card__trash', 'aria-label': 'Delete ' + idea.title, title: 'Delete', onclick: () => deleteIdea(idea) }, icon(TRASH_ICON))
+  : null;
 const BRANCH_ICON = 'M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9';
+/** Mirrors the server: your own ideas; Abdulloh can delete any idea and any big branch. */
+const canDelete = (idea) => state.me === BRANCH_OWNER || (idea.kind !== 'topic' && idea.author === state.me);
 const topics = () => state.ideas.filter((i) => i.kind === 'topic');
 const ideasIn = (topicId) => state.ideas.filter((i) => i.kind === 'idea' && i.branch === topicId);
 const topicColor = (topicId) => TOPIC_COLORS[Math.max(0, topics().findIndex((t) => t.id === topicId)) % TOPIC_COLORS.length];
@@ -126,7 +132,8 @@ function ideaCard(idea, n, numberOf) {
         el('p', { class: 'card__by' }, by.join(' • ')),
         el('div', { class: 'card__foot' },
           thumbs.length ? el('div', { class: 'thumbs' }, thumbs) : el('span', { class: 'card__line' }, (idea.body || '').split('\n')[0]),
-          el('button', { type: 'button', class: 'card__menu', 'aria-label': 'More for ' + idea.title, onclick: () => openDetail(idea.id) }, '⋮')))));
+          el('div', { class: 'card__actions' }, trashButton(idea),
+            el('button', { type: 'button', class: 'card__menu', 'aria-label': 'More for ' + idea.title, onclick: () => openDetail(idea.id) }, '⋮'))))));
 }
 
 function renderTree() {
@@ -148,7 +155,7 @@ function renderTree() {
               el('h3', { class: 'tcard__title' }, el('button', { type: 'button', class: 'card__open', onclick: () => openDetail(topic.id) }, topic.title)),
               el('p', { class: 'card__by' }, inside.length + (inside.length === 1 ? ' idea' : ' ideas') + (merged ? ' • ' + merged + ' merged' : '') + ' • ' + fmtDay(topic.created_at)),
               topic.body ? el('p', { class: 'tcard__line' }, topic.body.split('\n')[0]) : null),
-            el('button', { type: 'button', class: 'tcard__add', onclick: () => openCompose({ branch: topic.id }) }, '+ Add idea')),
+            el('div', { class: 'tcard__actions' }, el('button', { type: 'button', class: 'tcard__add', onclick: () => openCompose({ branch: topic.id }) }, '+ Add idea'), trashButton(topic))),
           shown.length ? el('ol', { class: 'leaves' }, shown.map((idea) => ideaCard(idea, numberOf.get(idea.id), numberOf))) : null)));
   });
   $('tree').replaceChildren(...rows);
@@ -202,7 +209,7 @@ function openDetail(id) {
   if (parent) $('detail-parent').replaceChildren('Builds on ', el('button', { type: 'button', onclick: () => openDetail(parent.id) }, parent.title), ' by ' + user(parent.author).display);
   $('detail-images').replaceChildren(...idea.images.map((key, i) => el('button', { type: 'button', 'aria-label': 'Open image ' + (i + 1), onclick: () => openImage(key) },
     el('img', { src: '/api/img/' + key, alt: 'Image ' + (i + 1) + ' for ' + idea.title, loading: 'lazy' }))));
-  $('detail-delete').hidden = isTopic ? state.me !== BRANCH_OWNER : idea.author !== state.me;
+  $('detail-delete').hidden = !canDelete(idea);
   if (!$('detail').open) $('detail').showModal();
 }
 
@@ -215,12 +222,17 @@ $('detail-branch').addEventListener('click', () => {
   $('detail').close();
   openCompose(current.kind === 'topic' ? { branch: current.id } : { branch: current.branch, parent: current.id });
 });
-$('detail-delete').addEventListener('click', async () => {
-  if (!current || !confirm('Delete "' + current.title + '"? This cannot be undone.')) return;
-  try { await api('/api/ideas/' + current.id, { method: 'DELETE' }); } catch (ex) { alert(ex.message); return; }
-  $('detail').close();
+async function deleteIdea(idea) {
+  const inside = idea.kind === 'topic' ? ideasIn(idea.id).length : 0;
+  const what = idea.kind === 'topic'
+    ? 'Delete the big branch "' + idea.title + '"' + (inside ? ' and the ' + inside + (inside === 1 ? ' idea' : ' ideas') + ' inside it' : '') + '?'
+    : 'Delete "' + idea.title + '"' + (idea.author !== state.me ? ' by ' + user(idea.author).display : '') + '?';
+  if (!confirm(what + ' This cannot be undone.')) return;
+  try { await api('/api/ideas/' + idea.id, { method: 'DELETE' }); } catch (ex) { alert(ex.message); return; }
+  if ($('detail').open) $('detail').close();
   await load();
-});
+}
+$('detail-delete').addEventListener('click', () => current && deleteIdea(current));
 
 /* ---------------- Compose ---------------- */
 
