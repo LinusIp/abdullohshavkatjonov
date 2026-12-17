@@ -38,6 +38,7 @@ exclude:
   - .ruby-version
   - functions
   - buddyteam
+  - ubaydullohshavkatjonov
   - cloudflare
   - wrangler.toml
   - .dev.vars
